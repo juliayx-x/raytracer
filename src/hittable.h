@@ -3,4 +3,9 @@
 
 #include "rtweekend.h"
 
+class hit_record {
+public:
+    point3 p;
+    vec3 normal;
+
 #endif
