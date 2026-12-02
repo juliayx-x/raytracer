@@ -2,3 +2,5 @@
 #define HITTABLE_H
 
 #include "rtweekend.h"
+
+#endif
