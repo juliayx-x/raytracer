@@ -14,3 +14,6 @@ public:
 
     static const interval empty, universe;
 };
+
+inline const interval interval::empty    = interval(+infinity, -infinity);
+inline const interval interval::universe = interval(-infinity, +infinity);
