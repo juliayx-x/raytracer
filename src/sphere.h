@@ -8,7 +8,29 @@ public:
     sphere(const point3& center, double radius)
         : center_(center), radius_(std::fmax(0, radius)) {}
 
+    bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
+        vec3 oc = center_ - r.origin();
+        double a = r.direction().length_squared();
+        double h = dot(r.direction(), oc);
+        double c = oc.length_squared() - radius_ * radius_;
 
+        double disc = h * h - a * c;
+        if (disc < 0) return false;
+        double sqrtd = std::sqrt(disc);
+
+        // try the closer root first, fall back to the far one
+        double root = (h - sqrtd) / a;
+        if (!ray_t.surrounds(root)) {
+            root = (h + sqrtd) / a;
+            if (!ray_t.surrounds(root)) return false;
+        }
+
+        rec.t = root;
+        rec.p = r.at(root);
+        vec3 outward = (rec.p - center_) / radius_;   // dividing by r makes it unit length
+        rec.set_face_normal(r, outward);
+        return true;
+    }
 
 
 };
