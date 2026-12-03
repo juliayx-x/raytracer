@@ -1,6 +1,9 @@
 #ifndef INTERVAL_H
 #define INTERVAL_H
 
+// uses infinity from rtweekend.h, so include that instead of this file directly
+
+// a range [min, max] of t values. default is empty (min > max, so nothing fits)
 class interval {
 public:
     double min, max;
