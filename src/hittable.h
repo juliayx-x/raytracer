@@ -1,16 +1,28 @@
 #ifndef HITTABLE_H
 #define HITTABLE_H
 
-#class hit_record {
-    public:
-point3 p;
-vec3 normal;      // always points against the ray
-double t;
-bool front_face;  // true if the ray hit the outside
+#include "rtweekend.h"
 
-// outward_normal must be unit length
-void set_face_normal(const ray& r, const vec3& outward_normal) {
-    front_face = dot(r.direction(), outward_normal) < 0;
-    normal = front_face ? outward_normal : -outward_normal;
-}
+// everything we know about a ray-object hit
+class hit_record {
+public:
+    point3 p;
+    vec3 normal;      // always points against the ray
+    double t;
+    bool front_face;  // true if the ray hit the outside
+
+    // outward_normal must be unit length
+    void set_face_normal(const ray& r, const vec3& outward_normal) {
+        front_face = dot(r.direction(), outward_normal) < 0;
+        normal = front_face ? outward_normal : -outward_normal;
+    }
 };
+
+// anything a ray can hit: sphere, list of objects, later triangles etc.
+class hittable {
+public:
+    virtual ~hittable() = default;
+    virtual bool hit(const ray& r, interval ray_t, hit_record& rec) const = 0;
+};
+
+#endif 
