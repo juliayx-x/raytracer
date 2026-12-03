@@ -8,6 +8,24 @@ public:
     double aspect_ratio = 1.0;  // width / height
     int image_width = 100;      // in pixels
 
+    void render(const hittable& world) {
+        initialize();
+
+        std::cout << "P3\n" << image_width << ' ' << image_height_ << "\n255\n";
+
+        for (int j = 0; j < image_height_; ++j) {
+            std::clog << "\rScanlines remaining: " << (image_height_ - j) << ' ' << std::flush;
+
+            for (int i = 0; i < image_width; ++i) {
+                point3 pixel = first_pixel_ + i * du_ + j * dv_;
+                ray r(eye_, pixel - eye_);
+                write_color(std::cout, ray_color(r, world));
+            }
+        }
+
+        std::clog << "\rDone.                 \n";
+    }
+
 private:
     int image_height_;
     point3 eye_;            // camera position
