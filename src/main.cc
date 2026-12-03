@@ -1,18 +1,9 @@
 #include "rtweekend.h"
 
+#include "camera.h"
 #include "hittable.h"
 #include "hittable_list.h"
 #include "sphere.h"
-
-color ray_color(const ray& r, const hittable& world) {
-    hit_record rec;
-    if (world.hit(r, interval(0, infinity), rec))
-        return 0.5 * (rec.normal + color(1, 1, 1));
-
-    vec3 dir = unit_vector(r.direction());
-    double a = 0.5 * (dir.y() + 1.0);   // y is in [-1,1], squash to [0,1]
-    return (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(0.5, 0.7, 1.0);
-}
 
 int main() {
     //world
@@ -20,45 +11,10 @@ int main() {
     world.add(make_shared<sphere>(point3(0, 0, -1), 0.5));
     world.add(make_shared<sphere>(point3(0, -100.5, -1), 100));   // giant sphere = ground
 
-    //image
-    const double aspect_ratio = 16.0 / 9.0;
-    const int width = 400;
-    int height = int(width / aspect_ratio);
-    if (height < 1) height = 1;
-
     //camera
-    // viewport = the rectangle in 3D space the image gets projected onto.
-    // use the real width/height ratio since height got rounded
-    const double focal_length = 1.0;
-    const double view_h = 2.0;
-    const double view_w = view_h * (double(width) / height);
-    const point3 eye(0, 0, 0);
+    camera cam;
+    cam.aspect_ratio = 16.0 / 9.0;
+    cam.image_width = 400;
 
-    // edges of the viewport. v points down because pixel rows go top -> bottom
-    vec3 across(view_w, 0, 0);
-    vec3 down(0, -view_h, 0);
-
-    // step between neighbouring pixels
-    vec3 du = across / width;
-    vec3 dv = down / height;
-
-    // camera looks down -z. find the top-left corner, then nudge half a pixel
-    // in so rays go through pixel centres instead of corners
-    point3 top_left = eye - vec3(0, 0, focal_length) - across / 2 - down / 2;
-    point3 first_pixel = top_left + 0.5 * (du + dv);
-
-    //render
-    std::cout << "P3\n" << width << ' ' << height << "\n255\n";
-
-    for (int j = 0; j < height; ++j) {
-        std::clog << "\rScanlines remaining: " << (height - j) << ' ' << std::flush;
-
-        for (int i = 0; i < width; ++i) {
-            point3 pixel = first_pixel + i * du + j * dv;
-            ray r(eye, pixel - eye);
-            write_color(std::cout, ray_color(r, world));
-        }
-    }
-
-    std::clog << "\rDone.                 \n";
+    cam.render(world);
 }
