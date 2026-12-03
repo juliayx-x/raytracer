@@ -4,18 +4,6 @@
 #include "hittable_list.h"
 #include "sphere.h"
 
-// returns the t where the ray first hits the sphere, or -1 if it misses
-double hit_sphere(const point3& center, double radius, const ray& r) {
-    vec3 oc = center - r.origin();
-    double a = r.direction().length_squared();
-    double h = dot(r.direction(), oc);          // b = -2h, so the 2s and 4 cancel
-    double c = oc.length_squared() - radius * radius;
-
-    double disc = h * h - a * c;
-    if (disc < 0) return -1.0;
-    return (h - std::sqrt(disc)) / a;           // smaller root = closer hit
-}
-
 color ray_color(const ray& r, const hittable& world) {
     hit_record rec;
     if (world.hit(r, interval(0, infinity), rec))
