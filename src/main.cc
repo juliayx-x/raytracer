@@ -29,6 +29,10 @@ color ray_color(const ray& r) {
 }
 
 int main() {
+    //world
+    hittable_list world;
+    world.add(make_shared<sphere>(point3(0, 0, -1), 0.5));
+
     //image
     const double aspect_ratio = 16.0 / 9.0;
     const int width = 400;
