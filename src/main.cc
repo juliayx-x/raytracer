@@ -16,12 +16,10 @@ double hit_sphere(const point3& center, double radius, const ray& r) {
     return (h - std::sqrt(disc)) / a;           // smaller root = closer hit
 }
 
-color ray_color(const ray& r) {
-    double t = hit_sphere(point3(0, 0, -1), 0.5, r);
-    if (t > 0.0) {
-        vec3 N = unit_vector(r.at(t) - vec3(0, 0, -1));
-        return 0.5 * color(N.x() + 1, N.y() + 1, N.z() + 1);
-    }
+color ray_color(const ray& r, const hittable& world) {
+    hit_record rec;
+    if (world.hit(r, interval(0, infinity), rec))
+        return 0.5 * (rec.normal + color(1, 1, 1));
 
     vec3 dir = unit_vector(r.direction());
     double a = 0.5 * (dir.y() + 1.0);   // y is in [-1,1], squash to [0,1]
@@ -70,7 +68,7 @@ int main() {
         for (int i = 0; i < width; ++i) {
             point3 pixel = first_pixel + i * du + j * dv;
             ray r(eye, pixel - eye);
-            write_color(std::cout, ray_color(r));
+            write_color(std::cout, ray_color(r, world));
         }
     }
 
