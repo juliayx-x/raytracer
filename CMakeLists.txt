@@ -5,7 +5,14 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_executable(raytracer src/main.cc
-        src/vec3.h)
+        src/vec3.h
+        src/color.h
+        src/ray.h
+        src/rtweekend.h
+        src/interval.h
+        src/hittable.h
+        src/sphere.h
+        src/hittable_list.h)
 target_compile_options(raytracer PRIVATE -Wall -Wextra)
 
 find_package(Threads REQUIRED)
