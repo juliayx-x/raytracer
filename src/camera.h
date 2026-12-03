@@ -39,6 +39,17 @@ private:
         point3 top_left = eye_ - vec3(0, 0, focal_length) - across / 2 - down / 2;
         first_pixel_ = top_left + 0.5 * (du_ + dv_);
     }
+
+    color ray_color(const ray& r, const hittable& world) const {
+        hit_record rec;
+        if (world.hit(r, interval(0, infinity), rec))
+            return 0.5 * (rec.normal + color(1, 1, 1));
+
+        // sky: blend white -> light blue based on how far up the ray points
+        vec3 dir = unit_vector(r.direction());
+        double a = 0.5 * (dir.y() + 1.0);   // y is in [-1,1], squash to [0,1]
+        return (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(0.5, 0.7, 1.0);
+    }
 };
 
 #endif
