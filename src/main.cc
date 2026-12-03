@@ -1,8 +1,8 @@
-#include "color.h"
-#include "ray.h"
-#include "vec3.h"
+#include "rtweekend.h"
 
-#include <iostream>
+#include "hittable.h"
+#include "hittable_list.h"
+#include "sphere.h"
 
 // returns the t where the ray first hits the sphere, or -1 if it misses
 double hit_sphere(const point3& center, double radius, const ray& r) {
