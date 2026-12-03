@@ -32,7 +32,9 @@ public:
         return true;
     }
 
-
+private:
+    point3 center_;
+    double radius_;
 };
 
 #endif
