@@ -106,4 +106,14 @@ inline vec3 unit_vector(const vec3& v) {
     return v / v.length();
 }
 
+// random direction, uniform over the unit sphere (rejection sampling)
+inline vec3 random_unit_vector() {
+    while (true) {
+        vec3 p = vec3::random(-1, 1);
+        double lensq = p.length_squared();
+        if (1e-160 < lensq && lensq <= 1)   // inside the sphere, and not ~0
+            return p / std::sqrt(lensq);
+    }
+}
+
 #endif
