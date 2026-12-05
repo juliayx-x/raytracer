@@ -3,11 +3,14 @@
 
 #include "rtweekend.h"
 
+class material;  // defined in material.h, which includes this file
+
 // everything we know about a ray-object hit
 class hit_record {
 public:
     point3 p;
     vec3 normal;      // always points against the ray
+    shared_ptr<material> mat;  // what the hit object is made of
     double t;
     bool front_face;  // true if the ray hit the outside
 
