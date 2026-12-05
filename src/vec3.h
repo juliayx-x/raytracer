@@ -122,6 +122,12 @@ inline vec3 random_unit_vector() {
     }
 }
 
+// mirror v about the surface: flip the part of v that points into the surface.
+// n must be unit length
+inline vec3 reflect(const vec3& v, const vec3& n) {
+    return v - 2 * dot(v, n) * n;
+}
+
 // random direction on the same side of the surface as the normal
 inline vec3 random_on_hemisphere(const vec3& normal) {
     vec3 on_sphere = random_unit_vector();
