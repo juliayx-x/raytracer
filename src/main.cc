@@ -3,13 +3,16 @@
 #include "camera.h"
 #include "hittable.h"
 #include "hittable_list.h"
+#include "material.h"
 #include "sphere.h"
 
 int main() {
     //world
     hittable_list world;
-    world.add(make_shared<sphere>(point3(0, 0, -1), 0.5));
-    world.add(make_shared<sphere>(point3(0, -100.5, -1), 100));   // giant sphere = ground
+    auto grey = make_shared<lambertian>(color(0.5, 0.5, 0.5));
+
+    world.add(make_shared<sphere>(point3(0, 0, -1), 0.5, grey));
+    world.add(make_shared<sphere>(point3(0, -100.5, -1), 100, grey));   // giant sphere = ground
 
     //camera
     camera cam;
