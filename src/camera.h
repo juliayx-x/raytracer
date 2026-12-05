@@ -16,6 +16,9 @@ public:
     point3 lookat = point3(0, 0, -1);    // what it's pointed at
     vec3 vup = vec3(0, 1, 0);            // which way is roughly "up"
 
+    double defocus_angle = 0;   // how wide the cone of rays through each pixel is (0 = pinhole, no blur)
+    double focus_dist = 10;     // distance to the plane that's perfectly sharp
+
     void render(const hittable& world) {
         initialize();
 
@@ -45,6 +48,7 @@ private:
     vec3 du_, dv_;          // step to the next pixel right / down
     double pixel_samples_scale_;  // 1 / samples_per_pixel
     vec3 u_, v_, w_;        // camera axes: right, up, backward
+    vec3 disk_u_, disk_v_;  // lens disk radius along u and v
 
     // work out everything that depends on the public settings
     void initialize() {
@@ -57,10 +61,10 @@ private:
 
         // viewport = the rectangle in 3D space the image gets projected onto.
         // use the real width/height ratio since height got rounded
-        double focal_length = (lookfrom - lookat).length();
+        // the viewport sits on the focus plane, so everything there is sharp
         double theta = degrees_to_radians(vfov);
         double h = std::tan(theta / 2);           // half-height at distance 1
-        double view_h = 2 * h * focal_length;
+        double view_h = 2 * h * focus_dist;
         double view_w = view_h * (double(image_width) / image_height_);
 
         // camera's own axes. w points backward (camera looks down -w),
@@ -78,8 +82,13 @@ private:
 
         // step forward to the viewport, find the top-left corner, then nudge half
         // a pixel in so rays go through pixel centres instead of corners
-        point3 top_left = eye_ - focal_length * w_ - across / 2 - down / 2;
+        point3 top_left = eye_ - focus_dist * w_ - across / 2 - down / 2;
         first_pixel_ = top_left + 0.5 * (du_ + dv_);
+
+        // lens size: the cone of rays with angle defocus_angle, measured at the focus plane
+        double disk_radius = focus_dist * std::tan(degrees_to_radians(defocus_angle / 2));
+        disk_u_ = disk_radius * u_;
+        disk_v_ = disk_radius * v_;
     }
 
     // a ray from the eye through a random spot inside pixel (i, j)
