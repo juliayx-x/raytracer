@@ -91,11 +91,19 @@ private:
         disk_v_ = disk_radius * v_;
     }
 
-    // a ray from the eye through a random spot inside pixel (i, j)
+    // a ray from a random spot on the lens through a random spot inside pixel (i, j)
     ray get_ray(int i, int j) const {
         vec3 offset = sample_square();
         point3 sample = first_pixel_ + (i + offset.x()) * du_ + (j + offset.y()) * dv_;
-        return ray(eye_, sample - eye_);
+
+        point3 origin = (defocus_angle <= 0) ? eye_ : defocus_disk_sample();
+        return ray(origin, sample - origin);
+    }
+
+    // random point on the lens disk around the eye
+    point3 defocus_disk_sample() const {
+        vec3 p = random_in_unit_disk();
+        return eye_ + p.x() * disk_u_ + p.y() * disk_v_;
     }
 
     // random point in the square [-0.5, 0.5] x [-0.5, 0.5]
