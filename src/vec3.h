@@ -122,6 +122,15 @@ inline vec3 random_unit_vector() {
     }
 }
 
+// random point inside the unit disk in the xy plane (for the camera lens)
+inline vec3 random_in_unit_disk() {
+    while (true) {
+        vec3 p(random_double(-1, 1), random_double(-1, 1), 0);
+        if (p.length_squared() < 1)
+            return p;
+    }
+}
+
 // mirror v about the surface: flip the part of v that points into the surface.
 // n must be unit length
 inline vec3 reflect(const vec3& v, const vec3& n) {
