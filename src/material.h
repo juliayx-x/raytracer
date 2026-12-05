@@ -82,8 +82,10 @@ public:
         // the light can't get out, so it reflects (total internal reflection)
         bool cannot_refract = ratio * sin_theta > 1.0;
 
+        // even when it can refract, some light reflects (more at steep angles).
+        // pick reflect vs refract randomly with that probability
         vec3 dir;
-        if (cannot_refract)
+        if (cannot_refract || reflectance(cos_theta, ratio) > random_double())
             dir = reflect(unit_dir, rec.normal);
         else
             dir = refract(unit_dir, rec.normal, ratio);
@@ -94,6 +96,13 @@ public:
 
 private:
     double refraction_index_;
+
+    // schlick's approximation: fraction of light reflected at this angle
+    static double reflectance(double cosine, double ratio) {
+        double r0 = (1 - ratio) / (1 + ratio);
+        r0 = r0 * r0;
+        return r0 + (1 - r0) * std::pow(1 - cosine, 5);
+    }
 };
 
 #endif
