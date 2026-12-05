@@ -116,4 +116,10 @@ inline vec3 random_unit_vector() {
     }
 }
 
+// random direction on the same side of the surface as the normal
+inline vec3 random_on_hemisphere(const vec3& normal) {
+    vec3 on_sphere = random_unit_vector();
+    return dot(on_sphere, normal) > 0.0 ? on_sphere : -on_sphere;
+}
+
 #endif
