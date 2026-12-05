@@ -75,9 +75,20 @@ public:
         double ratio = rec.front_face ? (1.0 / refraction_index_) : refraction_index_;
 
         vec3 unit_dir = unit_vector(r_in.direction());
-        vec3 refracted = refract(unit_dir, rec.normal, ratio);
+        double cos_theta = std::fmin(dot(-unit_dir, rec.normal), 1.0);
+        double sin_theta = std::sqrt(1.0 - cos_theta * cos_theta);
 
-        scattered = ray(rec.p, refracted);
+        // snell's law has no solution when ratio * sin(theta) > 1:
+        // the light can't get out, so it reflects (total internal reflection)
+        bool cannot_refract = ratio * sin_theta > 1.0;
+
+        vec3 dir;
+        if (cannot_refract)
+            dir = reflect(unit_dir, rec.normal);
+        else
+            dir = refract(unit_dir, rec.normal, ratio);
+
+        scattered = ray(rec.p, dir);
         return true;
     }
 
