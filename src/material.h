@@ -16,4 +16,26 @@ public:
     }
 };
 
+// matte surface: scatter in a random direction bunched around the normal
+class lambertian : public material {
+public:
+    lambertian(const color& albedo) : albedo_(albedo) {}
+
+    bool scatter(const ray& /*r_in*/, const hit_record& rec,
+                 color& attenuation, ray& scattered) const override {
+        vec3 dir = rec.normal + random_unit_vector();
+
+        // the random vector can (rarely) cancel the normal out -> zero direction
+        if (dir.near_zero())
+            dir = rec.normal;
+
+        scattered = ray(rec.p, dir);
+        attenuation = albedo_;
+        return true;
+    }
+
+private:
+    color albedo_;  // fraction of each colour that gets reflected
+};
+
 #endif
