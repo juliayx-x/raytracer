@@ -17,6 +17,13 @@ inline double degrees_to_radians(double degrees) {
     return degrees * pi / 180.0;
 }
 
+// random double in [0, 1)
+inline double random_double() {
+    static std::uniform_real_distribution<double> dist(0.0, 1.0);
+    static std::mt19937 gen;   // fixed default seed, so every run gives the same image
+    return dist(gen);
+}
+
 #include "color.h"
 #include "interval.h"
 #include "ray.h"
