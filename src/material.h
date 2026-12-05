@@ -61,4 +61,28 @@ private:
     double fuzz_;
 };
 
+// glass, water etc: the ray bends as it passes through the surface
+class dielectric : public material {
+public:
+    // refraction index relative to the material around it (glass ~1.5)
+    dielectric(double refraction_index) : refraction_index_(refraction_index) {}
+
+    bool scatter(const ray& r_in, const hit_record& rec,
+                 color& attenuation, ray& scattered) const override {
+        attenuation = color(1.0, 1.0, 1.0);   // clear glass absorbs nothing
+
+        // entering the glass: air -> glass. leaving: glass -> air
+        double ratio = rec.front_face ? (1.0 / refraction_index_) : refraction_index_;
+
+        vec3 unit_dir = unit_vector(r_in.direction());
+        vec3 refracted = refract(unit_dir, rec.normal, ratio);
+
+        scattered = ray(rec.p, refracted);
+        return true;
+    }
+
+private:
+    double refraction_index_;
+};
+
 #endif
