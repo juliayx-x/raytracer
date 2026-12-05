@@ -62,6 +62,11 @@ private:
         first_pixel_ = top_left + 0.5 * (du_ + dv_);
     }
 
+    // random point in the square [-0.5, 0.5] x [-0.5, 0.5]
+    vec3 sample_square() const {
+        return vec3(random_double() - 0.5, random_double() - 0.5, 0);
+    }
+
     color ray_color(const ray& r, const hittable& world) const {
         hit_record rec;
         if (world.hit(r, interval(0, infinity), rec))
