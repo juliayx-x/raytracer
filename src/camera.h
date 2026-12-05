@@ -7,6 +7,7 @@ class camera {
 public:
     double aspect_ratio = 1.0;  // width / height
     int image_width = 100;      // in pixels
+    int samples_per_pixel = 10; // random rays averaged per pixel
 
     void render(const hittable& world) {
         initialize();
