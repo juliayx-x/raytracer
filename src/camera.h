@@ -32,11 +32,14 @@ private:
     point3 eye_;            // camera position
     point3 first_pixel_;    // centre of pixel (0, 0)
     vec3 du_, dv_;          // step to the next pixel right / down
+    double pixel_samples_scale_;  // 1 / samples_per_pixel
 
     // work out everything that depends on the public settings
     void initialize() {
         image_height_ = int(image_width / aspect_ratio);
         if (image_height_ < 1) image_height_ = 1;
+
+        pixel_samples_scale_ = 1.0 / samples_per_pixel;
 
         eye_ = point3(0, 0, 0);
 
