@@ -18,6 +18,6 @@ The image is written to stdout as PPM; progress goes to stderr.
 - [x] Output an image, vec3, color
 - [x] Rays, camera, sphere intersection
 - [x] Surface normals, hittable objects, camera class
-- [ ] Antialiasing, diffuse materials
+- [x] Antialiasing, diffuse materials
 - [ ] Metal, glass, positionable camera, defocus blur
 - [ ] Multithreading
