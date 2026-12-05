@@ -19,3 +19,12 @@
 - normals always point against the ray, front_face remembers which side was hit (needed later for glass).
 - ground = sphere of radius 100 centred at y = -100.5.
 - moved all the camera/viewport code into a camera class. checked with cmp that the output was byte-identical to before.
+
+## Milestone 4: light transport (ch 8–9)
+- antialiasing: average samples_per_pixel random rays through each pixel (box filter). only ~350 pixels changed, all on the sphere's outline.
+- random_double uses std::mt19937 with the default seed, so the same code always gives the same image (cmp works). it's a static shared generator though, so it has to become thread_local before multithreading.
+- diffuse: on a hit, bounce in a random direction and return 0.5 * whatever that ray sees. recursion stops at max_depth and returns black.
+- shadow acne: bounced rays re-hit the surface they started on because of floating point error. fixed with interval(0.001, inf). sphere pixels went from ~36 to ~61, and render time dropped from 2.6s to 1s since rays stopped wasting bounces.
+- lambertian (normal + random_unit_vector) instead of uniform hemisphere: directions bunch around the normal (cos theta). contact shadow under the sphere got darker.
+- gamma: maths is in linear light, sqrt only when writing the file. without it the image looks way too dark (sphere went from 61 to 125).
+- baseline: 400x225, 100 spp, max depth 50, release build: 0.96s (median of 3) on Apple M5, 10 cores.
