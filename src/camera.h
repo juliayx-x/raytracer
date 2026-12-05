@@ -18,9 +18,13 @@ public:
             std::clog << "\rScanlines remaining: " << (image_height_ - j) << ' ' << std::flush;
 
             for (int i = 0; i < image_width; ++i) {
-                point3 pixel = first_pixel_ + i * du_ + j * dv_;
-                ray r(eye_, pixel - eye_);
-                write_color(std::cout, ray_color(r, world));
+                // average a bunch of random rays through this pixel
+                color pixel_color(0, 0, 0);
+                for (int s = 0; s < samples_per_pixel; ++s) {
+                    ray r = get_ray(i, j);
+                    pixel_color += ray_color(r, world);
+                }
+                write_color(std::cout, pixel_samples_scale_ * pixel_color);
             }
         }
 
