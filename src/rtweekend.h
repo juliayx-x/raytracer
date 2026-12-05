@@ -24,6 +24,11 @@ inline double random_double() {
     return dist(gen);
 }
 
+// random double in [min, max)
+inline double random_double(double min, double max) {
+    return min + (max - min) * random_double();
+}
+
 #include "color.h"
 #include "interval.h"
 #include "ray.h"
