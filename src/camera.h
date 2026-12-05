@@ -12,6 +12,9 @@ public:
     int max_depth = 10;         // max bounces per ray
 
     double vfov = 90;           // vertical field of view, in degrees
+    point3 lookfrom = point3(0, 0, 0);   // where the camera is
+    point3 lookat = point3(0, 0, -1);    // what it's pointed at
+    vec3 vup = vec3(0, 1, 0);            // which way is roughly "up"
 
     void render(const hittable& world) {
         initialize();
@@ -41,6 +44,7 @@ private:
     point3 first_pixel_;    // centre of pixel (0, 0)
     vec3 du_, dv_;          // step to the next pixel right / down
     double pixel_samples_scale_;  // 1 / samples_per_pixel
+    vec3 u_, v_, w_;        // camera axes: right, up, backward
 
     // work out everything that depends on the public settings
     void initialize() {
@@ -49,26 +53,32 @@ private:
 
         pixel_samples_scale_ = 1.0 / samples_per_pixel;
 
-        eye_ = point3(0, 0, 0);
+        eye_ = lookfrom;
 
         // viewport = the rectangle in 3D space the image gets projected onto.
         // use the real width/height ratio since height got rounded
-        double focal_length = 1.0;
+        double focal_length = (lookfrom - lookat).length();
         double theta = degrees_to_radians(vfov);
         double h = std::tan(theta / 2);           // half-height at distance 1
         double view_h = 2 * h * focal_length;
         double view_w = view_h * (double(image_width) / image_height_);
 
-        // edges of the viewport. down is negative because pixel rows go top -> bottom
-        vec3 across(view_w, 0, 0);
-        vec3 down(0, -view_h, 0);
+        // camera's own axes. w points backward (camera looks down -w),
+        // u is right, v is the camera's true up. cross products keep them perpendicular
+        w_ = unit_vector(lookfrom - lookat);
+        u_ = unit_vector(cross(vup, w_));
+        v_ = cross(w_, u_);
+
+        // edges of the viewport. down is -v because pixel rows go top -> bottom
+        vec3 across = view_w * u_;
+        vec3 down = view_h * -v_;
 
         du_ = across / image_width;
         dv_ = down / image_height_;
 
-        // camera looks down -z. find the top-left corner, then nudge half a pixel
-        // in so rays go through pixel centres instead of corners
-        point3 top_left = eye_ - vec3(0, 0, focal_length) - across / 2 - down / 2;
+        // step forward to the viewport, find the top-left corner, then nudge half
+        // a pixel in so rays go through pixel centres instead of corners
+        point3 top_left = eye_ - focal_length * w_ - across / 2 - down / 2;
         first_pixel_ = top_left + 0.5 * (du_ + dv_);
     }
 
