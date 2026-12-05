@@ -38,4 +38,21 @@ private:
     color albedo_;  // fraction of each colour that gets reflected
 };
 
+// shiny surface: mirror reflection
+class metal : public material {
+public:
+    metal(const color& albedo) : albedo_(albedo) {}
+
+    bool scatter(const ray& r_in, const hit_record& rec,
+                 color& attenuation, ray& scattered) const override {
+        vec3 reflected = reflect(r_in.direction(), rec.normal);
+        scattered = ray(rec.p, reflected);
+        attenuation = albedo_;
+        return true;
+    }
+
+private:
+    color albedo_;
+};
+
 #endif
