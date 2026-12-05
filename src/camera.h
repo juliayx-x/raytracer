@@ -23,7 +23,7 @@ public:
                 color pixel_color(0, 0, 0);
                 for (int s = 0; s < samples_per_pixel; ++s) {
                     ray r = get_ray(i, j);
-                    pixel_color += ray_color(r, world);
+                    pixel_color += ray_color(r, max_depth, world);
                 }
                 write_color(std::cout, pixel_samples_scale_ * pixel_color);
             }
@@ -79,7 +79,11 @@ private:
         return vec3(random_double() - 0.5, random_double() - 0.5, 0);
     }
 
-    color ray_color(const ray& r, const hittable& world) const {
+    color ray_color(const ray& r, int depth, const hittable& world) const {
+        // bounced too many times: assume all the light was absorbed
+        if (depth <= 0)
+            return color(0, 0, 0);
+
         hit_record rec;
         if (world.hit(r, interval(0, infinity), rec))
             return 0.5 * (rec.normal + color(1, 1, 1));
