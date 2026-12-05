@@ -8,6 +8,11 @@
 
 using color = vec3;
 
+// images are stored gamma-encoded; gamma 2 is close enough to the real ~2.2
+inline double linear_to_gamma(double linear) {
+    return linear > 0 ? std::sqrt(linear) : 0;
+}
+
 inline void write_color(std::ostream& out, const color& pixel_color) {
     auto r = pixel_color.x();
     auto g = pixel_color.y();
