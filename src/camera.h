@@ -11,6 +11,8 @@ public:
     int samples_per_pixel = 10; // random rays averaged per pixel
     int max_depth = 10;         // max bounces per ray
 
+    double vfov = 90;           // vertical field of view, in degrees
+
     void render(const hittable& world) {
         initialize();
 
@@ -52,7 +54,9 @@ private:
         // viewport = the rectangle in 3D space the image gets projected onto.
         // use the real width/height ratio since height got rounded
         double focal_length = 1.0;
-        double view_h = 2.0;
+        double theta = degrees_to_radians(vfov);
+        double h = std::tan(theta / 2);           // half-height at distance 1
+        double view_h = 2 * h * focal_length;
         double view_w = view_h * (double(image_width) / image_height_);
 
         // edges of the viewport. down is negative because pixel rows go top -> bottom
