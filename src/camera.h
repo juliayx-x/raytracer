@@ -85,8 +85,11 @@ private:
             return color(0, 0, 0);
 
         hit_record rec;
-        if (world.hit(r, interval(0, infinity), rec))
-            return 0.5 * (rec.normal + color(1, 1, 1));
+        if (world.hit(r, interval(0, infinity), rec)) {
+            // diffuse: bounce off in a random direction, surface keeps 50% of the light
+            vec3 dir = random_on_hemisphere(rec.normal);
+            return 0.5 * ray_color(ray(rec.p, dir), depth - 1, world);
+        }
 
         // sky: blend white -> light blue based on how far up the ray points
         vec3 dir = unit_vector(r.direction());
