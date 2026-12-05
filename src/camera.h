@@ -2,6 +2,7 @@
 #define CAMERA_H
 
 #include "hittable.h"
+#include "material.h"
 
 class camera {
 public:
@@ -88,10 +89,12 @@ private:
         // start at 0.001, not 0: a bounced ray can re-hit the surface it just left
         // because of floating point error (shadow acne)
         if (world.hit(r, interval(0.001, infinity), rec)) {
-            // lambertian: normal + random unit vector gives directions bunched
-            // around the normal (cosine-weighted). surface keeps 50% of the light
-            vec3 dir = rec.normal + random_unit_vector();
-            return 0.5 * ray_color(ray(rec.p, dir), depth - 1, world);
+            // let the surface's material decide where the ray goes next
+            ray scattered;
+            color attenuation;
+            if (rec.mat->scatter(r, rec, attenuation, scattered))
+                return attenuation * ray_color(scattered, depth - 1, world);
+            return color(0, 0, 0);   // absorbed
         }
 
         // sky: blend white -> light blue based on how far up the ray points
