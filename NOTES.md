@@ -28,3 +28,13 @@
 - lambertian (normal + random_unit_vector) instead of uniform hemisphere: directions bunch around the normal (cos theta). contact shadow under the sphere got darker.
 - gamma: maths is in linear light, sqrt only when writing the file. without it the image looks way too dark (sphere went from 61 to 125).
 - baseline: 400x225, 100 spp, max depth 50, release build: 0.96s (median of 3) on Apple M5, 10 cores.
+
+## Milestone 5: materials and camera (ch 10–14)
+- material is its own abstract class with scatter(). sphere holds a shared_ptr<material>, hit_record carries it to the camera. camera just calls rec.mat->scatter() and doesn't know about any specific material.
+- moving diffuse into lambertian was byte-identical to the milestone 4 render. same for adding vfov and lookfrom/lookat with default settings.
+- near_zero: normal + random_unit_vector can cancel out, fall back to the normal.
+- metal: reflect = v - 2*dot(v,n)*n. fuzz adds a random nudge, rays nudged into the surface get absorbed.
+- glass: refract with snell's law, front_face picks 1/1.5 vs 1.5. total internal reflection when ratio*sin(theta) > 1. schlick gives the chance of reflecting instead. hollow glass = inner sphere with index 1/1.5 (air inside glass).
+- camera basis: w = unit(lookfrom - lookat), u = unit(cross(vup, w)), v = cross(w, u).
+- defocus: rays start from a random point on a lens disk and aim at the focus plane, so only things at focus_dist are sharp.
+- final scene: ~480 spheres, 1200x675, 500 spp, depth 50. 1105s (18m25s) single-threaded release on Apple M5. this is the baseline for multithreading.
