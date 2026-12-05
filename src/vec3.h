@@ -128,6 +128,16 @@ inline vec3 reflect(const vec3& v, const vec3& n) {
     return v - 2 * dot(v, n) * n;
 }
 
+// bend a ray going through a surface (snell's law).
+// uv and n must be unit length, eta_ratio = eta_in / eta_out
+inline vec3 refract(const vec3& uv, const vec3& n, double eta_ratio) {
+    double cos_theta = std::fmin(dot(-uv, n), 1.0);
+    // split the outgoing ray into parts perpendicular and parallel to the normal
+    vec3 out_perp = eta_ratio * (uv + cos_theta * n);
+    vec3 out_parallel = -std::sqrt(std::fabs(1.0 - out_perp.length_squared())) * n;
+    return out_perp + out_parallel;
+}
+
 // random direction on the same side of the surface as the normal
 inline vec3 random_on_hemisphere(const vec3& normal) {
     vec3 on_sphere = random_unit_vector();
