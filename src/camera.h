@@ -85,7 +85,9 @@ private:
             return color(0, 0, 0);
 
         hit_record rec;
-        if (world.hit(r, interval(0, infinity), rec)) {
+        // start at 0.001, not 0: a bounced ray can re-hit the surface it just left
+        // because of floating point error (shadow acne)
+        if (world.hit(r, interval(0.001, infinity), rec)) {
             // diffuse: bounce off in a random direction, surface keeps 50% of the light
             vec3 dir = random_on_hemisphere(rec.normal);
             return 0.5 * ray_color(ray(rec.p, dir), depth - 1, world);
