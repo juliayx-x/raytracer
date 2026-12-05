@@ -13,7 +13,8 @@ add_executable(raytracer src/main.cc
         src/hittable.h
         src/sphere.h
         src/hittable_list.h
-        src/camera.h)
+        src/camera.h
+        src/material.h)
 target_compile_options(raytracer PRIVATE -Wall -Wextra)
 
 find_package(Threads REQUIRED)
