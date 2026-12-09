@@ -28,7 +28,7 @@ public:
 
         // compute every pixel into memory first, write the file at the end.
         // this way the order pixels get computed in doesn't have to match the file order
-        std::vector<color> image(image_width * image_height_);
+        image_.assign(image_width * image_height_, color(0, 0, 0));
 
         for (int j = 0; j < image_height_; ++j) {
             std::clog << "\rScanlines remaining: " << (image_height_ - j) << ' ' << std::flush;
@@ -40,16 +40,21 @@ public:
                     ray r = get_ray(i, j);
                     pixel_color += ray_color(r, max_depth, world);
                 }
-                image[j * image_width + i] = pixel_samples_scale_ * pixel_color;
+                image_[j * image_width + i] = pixel_samples_scale_ * pixel_color;
             }
         }
 
         std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
         std::clog << "\rDone in " << elapsed.count() << " s.          \n";
 
-        std::cout << "P3\n" << image_width << ' ' << image_height_ << "\n255\n";
-        for (const color& pixel : image)
-            write_color(std::cout, pixel);
+        write_image(std::cout);
+    }
+
+    // PPM header, then every pixel in row order
+    void write_image(std::ostream& out) const {
+        out << "P3\n" << image_width << ' ' << image_height_ << "\n255\n";
+        for (const color& pixel : image_)
+            write_color(out, pixel);
     }
 
 private:
@@ -60,6 +65,7 @@ private:
     double pixel_samples_scale_;  // 1 / samples_per_pixel
     vec3 u_, v_, w_;        // camera axes: right, up, backward
     vec3 disk_u_, disk_v_;  // lens disk radius along u and v
+    std::vector<color> image_;  // framebuffer, row by row
 
     // work out everything that depends on the public settings
     void initialize() {
