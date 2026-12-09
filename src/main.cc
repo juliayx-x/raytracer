@@ -73,6 +73,7 @@ int main(int argc, char* argv[]) {
         else if (flag == "--threads") cam.threads = value;
         else if (flag == "--schedule") {
             if (arg == "static") cam.mode = schedule::static_rows;
+            else if (arg == "interleaved") cam.mode = schedule::interleaved;
             else {
                 std::cerr << "unknown schedule " << arg << '\n';
                 return 1;

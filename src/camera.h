@@ -10,7 +10,7 @@
 #include <vector>
 
 // how rows get split between threads
-enum class schedule { static_rows };
+enum class schedule { static_rows, interleaved };
 
 class camera {
 public:
@@ -128,6 +128,7 @@ private:
     void render_worker(int t, int n, const hittable& world) {
         switch (mode) {
             case schedule::static_rows: render_static(t, n, world); break;
+            case schedule::interleaved: render_interleaved(t, n, world); break;
         }
     }
 
@@ -136,6 +137,13 @@ private:
         int first = image_height_ * t / n;
         int last = image_height_ * (t + 1) / n;
         for (int j = first; j < last; ++j)
+            render_row(j, world);
+    }
+
+    // interleaved: thread t gets rows t, t+n, t+2n, ... so every thread gets
+    // a mix of cheap sky rows and expensive rows
+    void render_interleaved(int t, int n, const hittable& world) {
+        for (int j = t; j < image_height_; j += n)
             render_row(j, world);
     }
 
