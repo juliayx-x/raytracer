@@ -5,6 +5,7 @@
 #include "material.h"
 
 #include <chrono>
+#include <vector>
 
 class camera {
 public:
@@ -25,7 +26,9 @@ public:
         initialize();
         auto start = std::chrono::steady_clock::now();
 
-        std::cout << "P3\n" << image_width << ' ' << image_height_ << "\n255\n";
+        // compute every pixel into memory first, write the file at the end.
+        // this way the order pixels get computed in doesn't have to match the file order
+        std::vector<color> image(image_width * image_height_);
 
         for (int j = 0; j < image_height_; ++j) {
             std::clog << "\rScanlines remaining: " << (image_height_ - j) << ' ' << std::flush;
@@ -37,12 +40,16 @@ public:
                     ray r = get_ray(i, j);
                     pixel_color += ray_color(r, max_depth, world);
                 }
-                write_color(std::cout, pixel_samples_scale_ * pixel_color);
+                image[j * image_width + i] = pixel_samples_scale_ * pixel_color;
             }
         }
 
         std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
         std::clog << "\rDone in " << elapsed.count() << " s.          \n";
+
+        std::cout << "P3\n" << image_width << ' ' << image_height_ << "\n255\n";
+        for (const color& pixel : image)
+            write_color(std::cout, pixel);
     }
 
 private:
