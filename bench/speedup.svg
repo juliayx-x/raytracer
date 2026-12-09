@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" font-family="sans-serif" font-size="12">
+<rect width="640" height="420" fill="white"/>
+<line x1="60.0" y1="30" x2="60.0" y2="370" stroke="#eee"/>
+<text x="60.0" y="388" text-anchor="middle">1</text>
+<line x1="108.88888888888889" y1="30" x2="108.88888888888889" y2="370" stroke="#eee"/>
+<text x="108.88888888888889" y="388" text-anchor="middle">2</text>
+<line x1="157.77777777777777" y1="30" x2="157.77777777777777" y2="370" stroke="#eee"/>
+<text x="157.77777777777777" y="388" text-anchor="middle">3</text>
+<line x1="206.66666666666666" y1="30" x2="206.66666666666666" y2="370" stroke="#eee"/>
+<text x="206.66666666666666" y="388" text-anchor="middle">4</text>
+<line x1="255.55555555555554" y1="30" x2="255.55555555555554" y2="370" stroke="#eee"/>
+<text x="255.55555555555554" y="388" text-anchor="middle">5</text>
+<line x1="304.44444444444446" y1="30" x2="304.44444444444446" y2="370" stroke="#eee"/>
+<text x="304.44444444444446" y="388" text-anchor="middle">6</text>
+<line x1="353.3333333333333" y1="30" x2="353.3333333333333" y2="370" stroke="#eee"/>
+<text x="353.3333333333333" y="388" text-anchor="middle">7</text>
+<line x1="402.22222222222223" y1="30" x2="402.22222222222223" y2="370" stroke="#eee"/>
+<text x="402.22222222222223" y="388" text-anchor="middle">8</text>
+<line x1="451.1111111111111" y1="30" x2="451.1111111111111" y2="370" stroke="#eee"/>
+<text x="451.1111111111111" y="388" text-anchor="middle">9</text>
+<line x1="500.0" y1="30" x2="500.0" y2="370" stroke="#eee"/>
+<text x="500.0" y="388" text-anchor="middle">10</text>
+<line x1="60" y1="370.0" x2="500" y2="370.0" stroke="#eee"/>
+<text x="52" y="374.0" text-anchor="end">1x</text>
+<line x1="60" y1="332.22222222222223" x2="500" y2="332.22222222222223" stroke="#eee"/>
+<text x="52" y="336.22222222222223" text-anchor="end">2x</text>
+<line x1="60" y1="294.44444444444446" x2="500" y2="294.44444444444446" stroke="#eee"/>
+<text x="52" y="298.44444444444446" text-anchor="end">3x</text>
+<line x1="60" y1="256.6666666666667" x2="500" y2="256.6666666666667" stroke="#eee"/>
+<text x="52" y="260.6666666666667" text-anchor="end">4x</text>
+<line x1="60" y1="218.88888888888889" x2="500" y2="218.88888888888889" stroke="#eee"/>
+<text x="52" y="222.88888888888889" text-anchor="end">5x</text>
+<line x1="60" y1="181.11111111111111" x2="500" y2="181.11111111111111" stroke="#eee"/>
+<text x="52" y="185.11111111111111" text-anchor="end">6x</text>
+<line x1="60" y1="143.33333333333334" x2="500" y2="143.33333333333334" stroke="#eee"/>
+<text x="52" y="147.33333333333334" text-anchor="end">7x</text>
+<line x1="60" y1="105.55555555555554" x2="500" y2="105.55555555555554" stroke="#eee"/>
+<text x="52" y="109.55555555555554" text-anchor="end">8x</text>
+<line x1="60" y1="67.77777777777777" x2="500" y2="67.77777777777777" stroke="#eee"/>
+<text x="52" y="71.77777777777777" text-anchor="end">9x</text>
+<line x1="60" y1="30.0" x2="500" y2="30.0" stroke="#eee"/>
+<text x="52" y="34.0" text-anchor="end">10x</text>
+<text x="280.0" y="410" text-anchor="middle">threads</text>
+<text x="16" y="200.0" text-anchor="middle" transform="rotate(-90 16 200.0)">speedup vs 1 thread</text>
+<line x1="60.0" y1="370.0" x2="500.0" y2="30.0" stroke="#999" stroke-dasharray="5,4"/>
+<text x="510" y="42" fill="#777">ideal</text>
+<polyline points="60.0,370.0 108.9,342.0 206.7,306.0 304.4,280.3 402.2,254.1 500.0,245.6" fill="none" stroke="#2a6fdb" stroke-width="2"/>
+<circle cx="60.0" cy="370.0" r="3" fill="#2a6fdb"/>
+<circle cx="108.9" cy="342.0" r="3" fill="#2a6fdb"/>
+<circle cx="206.7" cy="306.0" r="3" fill="#2a6fdb"/>
+<circle cx="304.4" cy="280.3" r="3" fill="#2a6fdb"/>
+<circle cx="402.2" cy="254.1" r="3" fill="#2a6fdb"/>
+<circle cx="500.0" cy="245.6" r="3" fill="#2a6fdb"/>
+<line x1="510" y1="58" x2="530" y2="58" stroke="#2a6fdb" stroke-width="2"/>
+<text x="536" y="62">static</text>
+<polyline points="60.0,370.0 108.9,332.0 206.7,289.2 304.4,263.1 402.2,237.4 500.0,236.0" fill="none" stroke="#e0782b" stroke-width="2"/>
+<circle cx="60.0" cy="370.0" r="3" fill="#e0782b"/>
+<circle cx="108.9" cy="332.0" r="3" fill="#e0782b"/>
+<circle cx="206.7" cy="289.2" r="3" fill="#e0782b"/>
+<circle cx="304.4" cy="263.1" r="3" fill="#e0782b"/>
+<circle cx="402.2" cy="237.4" r="3" fill="#e0782b"/>
+<circle cx="500.0" cy="236.0" r="3" fill="#e0782b"/>
+<line x1="510" y1="76" x2="530" y2="76" stroke="#e0782b" stroke-width="2"/>
+<text x="536" y="80">interleaved</text>
+<polyline points="60.0,370.0 108.9,332.0 206.7,292.2 304.4,262.5 402.2,236.1 500.0,233.8" fill="none" stroke="#2a9d5c" stroke-width="2"/>
+<circle cx="60.0" cy="370.0" r="3" fill="#2a9d5c"/>
+<circle cx="108.9" cy="332.0" r="3" fill="#2a9d5c"/>
+<circle cx="206.7" cy="292.2" r="3" fill="#2a9d5c"/>
+<circle cx="304.4" cy="262.5" r="3" fill="#2a9d5c"/>
+<circle cx="402.2" cy="236.1" r="3" fill="#2a9d5c"/>
+<circle cx="500.0" cy="233.8" r="3" fill="#2a9d5c"/>
+<line x1="510" y1="94" x2="530" y2="94" stroke="#2a9d5c" stroke-width="2"/>
+<text x="536" y="98">dynamic</text>
+<polyline points="60.0,370.0 108.9,331.6 206.7,289.7 304.4,262.8 402.2,233.6 500.0,231.9" fill="none" stroke="#c43c5a" stroke-width="2"/>
+<circle cx="60.0" cy="370.0" r="3" fill="#c43c5a"/>
+<circle cx="108.9" cy="331.6" r="3" fill="#c43c5a"/>
+<circle cx="206.7" cy="289.7" r="3" fill="#c43c5a"/>
+<circle cx="304.4" cy="262.8" r="3" fill="#c43c5a"/>
+<circle cx="402.2" cy="233.6" r="3" fill="#c43c5a"/>
+<circle cx="500.0" cy="231.9" r="3" fill="#c43c5a"/>
+<line x1="510" y1="112" x2="530" y2="112" stroke="#c43c5a" stroke-width="2"/>
+<text x="536" y="116">tiles</text>
+<polyline points="60.0,370.0 108.9,332.4 206.7,291.3 304.4,265.1 402.2,237.2 500.0,234.6" fill="none" stroke="#7a52c7" stroke-width="2"/>
+<circle cx="60.0" cy="370.0" r="3" fill="#7a52c7"/>
+<circle cx="108.9" cy="332.4" r="3" fill="#7a52c7"/>
+<circle cx="206.7" cy="291.3" r="3" fill="#7a52c7"/>
+<circle cx="304.4" cy="265.1" r="3" fill="#7a52c7"/>
+<circle cx="402.2" cy="237.2" r="3" fill="#7a52c7"/>
+<circle cx="500.0" cy="234.6" r="3" fill="#7a52c7"/>
+<line x1="510" y1="130" x2="530" y2="130" stroke="#7a52c7" stroke-width="2"/>
+<text x="536" y="134">pool</text>
+</svg>
