@@ -5,6 +5,7 @@
 #include "material.h"
 
 #include <chrono>
+#include <thread>
 #include <vector>
 
 class camera {
@@ -32,11 +33,12 @@ public:
         // this way the order pixels get computed in doesn't have to match the file order
         image_.assign(image_width * image_height_, color(0, 0, 0));
 
-        for (int j = 0; j < image_height_; ++j) {
-            std::clog << "\rScanlines remaining: " << (image_height_ - j) << ' ' << std::flush;
-
-            render_row(j, world);
-        }
+        int n = thread_count();
+        std::vector<std::thread> workers;
+        for (int t = 0; t < n; ++t)
+            workers.emplace_back([this, t, n, &world] { render_static(t, n, world); });
+        for (std::thread& w : workers)
+            w.join();   // wait for every thread to finish before using the image
 
         std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
         std::clog << "\rDone in " << elapsed.count() << " s.          \n";
@@ -100,6 +102,20 @@ private:
         double disk_radius = focus_dist * std::tan(degrees_to_radians(defocus_angle / 2));
         disk_u_ = disk_radius * u_;
         disk_v_ = disk_radius * v_;
+    }
+
+    // how many threads to actually start
+    int thread_count() const {
+        int n = threads > 0 ? threads : int(std::thread::hardware_concurrency());
+        return n > 0 ? n : 1;
+    }
+
+    // static blocks: thread t of n gets one contiguous chunk of rows
+    void render_static(int t, int n, const hittable& world) {
+        int first = image_height_ * t / n;
+        int last = image_height_ * (t + 1) / n;
+        for (int j = first; j < last; ++j)
+            render_row(j, world);
     }
 
     // fill one row of the framebuffer. each row only touches its own pixels,
