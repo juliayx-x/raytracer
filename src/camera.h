@@ -33,15 +33,8 @@ public:
         for (int j = 0; j < image_height_; ++j) {
             std::clog << "\rScanlines remaining: " << (image_height_ - j) << ' ' << std::flush;
 
-            for (int i = 0; i < image_width; ++i) {
-                // average a bunch of random rays through this pixel
-                color pixel_color(0, 0, 0);
-                for (int s = 0; s < samples_per_pixel; ++s) {
-                    ray r = get_ray(i, j);
-                    pixel_color += ray_color(r, max_depth, world);
-                }
-                image_[j * image_width + i] = pixel_samples_scale_ * pixel_color;
-            }
+            for (int i = 0; i < image_width; ++i)
+                image_[j * image_width + i] = render_pixel(i, j, world);
         }
 
         std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
@@ -106,6 +99,16 @@ private:
         double disk_radius = focus_dist * std::tan(degrees_to_radians(defocus_angle / 2));
         disk_u_ = disk_radius * u_;
         disk_v_ = disk_radius * v_;
+    }
+
+    // average a bunch of random rays through pixel (i, j)
+    color render_pixel(int i, int j, const hittable& world) const {
+        color pixel_color(0, 0, 0);
+        for (int s = 0; s < samples_per_pixel; ++s) {
+            ray r = get_ray(i, j);
+            pixel_color += ray_color(r, max_depth, world);
+        }
+        return pixel_samples_scale_ * pixel_color;
     }
 
     // a ray from a random spot on the lens through a random spot inside pixel (i, j)
