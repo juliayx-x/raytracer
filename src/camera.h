@@ -109,6 +109,11 @@ private:
 
     // average a bunch of random rays through pixel (i, j)
     color render_pixel(int i, int j, const hittable& world) const {
+        // restart the random sequence from a seed that depends only on the pixel.
+        // then a pixel gets the same random numbers no matter which thread renders it
+        // or in what order, so the image is identical for any number of threads
+        rng().seed(unsigned(j * image_width + i));
+
         color pixel_color(0, 0, 0);
         for (int s = 0; s < samples_per_pixel; ++s) {
             ray r = get_ray(i, j);
