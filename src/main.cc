@@ -65,11 +65,19 @@ int main(int argc, char* argv[]) {
     // optional overrides for quick test renders, e.g. ./raytracer --width 400 --spp 20
     for (int k = 1; k + 1 < argc; k += 2) {
         std::string flag = argv[k];
-        int value = std::atoi(argv[k + 1]);
+        std::string arg = argv[k + 1];
+        int value = std::atoi(arg.c_str());
         if (flag == "--width") cam.image_width = value;
         else if (flag == "--spp") cam.samples_per_pixel = value;
         else if (flag == "--depth") cam.max_depth = value;
         else if (flag == "--threads") cam.threads = value;
+        else if (flag == "--schedule") {
+            if (arg == "static") cam.mode = schedule::static_rows;
+            else {
+                std::cerr << "unknown schedule " << arg << '\n';
+                return 1;
+            }
+        }
         else {
             std::cerr << "unknown option " << flag << '\n';
             return 1;

@@ -9,6 +9,9 @@
 #include <thread>
 #include <vector>
 
+// how rows get split between threads
+enum class schedule { static_rows };
+
 class camera {
 public:
     double aspect_ratio = 1.0;  // width / height
@@ -25,6 +28,7 @@ public:
     double focus_dist = 10;     // distance to the plane that's perfectly sharp
 
     int threads = 0;            // worker threads, 0 = one per core
+    schedule mode = schedule::static_rows;
 
     void render(const hittable& world) {
         initialize();
@@ -38,7 +42,7 @@ public:
         rows_done_ = 0;
         std::vector<std::thread> workers;
         for (int t = 0; t < n; ++t)
-            workers.emplace_back([this, t, n, &world] { render_static(t, n, world); });
+            workers.emplace_back([this, t, n, &world] { render_worker(t, n, world); });
 
         // the main thread does the printing so workers never touch the console
         while (rows_done_ < image_height_) {
@@ -118,6 +122,13 @@ private:
     int thread_count() const {
         int n = threads > 0 ? threads : int(std::thread::hardware_concurrency());
         return n > 0 ? n : 1;
+    }
+
+    // what each thread runs, depending on the schedule
+    void render_worker(int t, int n, const hittable& world) {
+        switch (mode) {
+            case schedule::static_rows: render_static(t, n, world); break;
+        }
     }
 
     // static blocks: thread t of n gets one contiguous chunk of rows
