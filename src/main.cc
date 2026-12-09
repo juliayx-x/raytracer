@@ -6,7 +6,10 @@
 #include "material.h"
 #include "sphere.h"
 
-int main() {
+#include <cstdlib>
+#include <string>
+
+int main(int argc, char* argv[]) {
     //world
     hittable_list world;
 
@@ -58,6 +61,19 @@ int main() {
 
     cam.defocus_angle = 0.6;
     cam.focus_dist = 10.0;
+
+    // optional overrides for quick test renders, e.g. ./raytracer --width 400 --spp 20
+    for (int k = 1; k + 1 < argc; k += 2) {
+        std::string flag = argv[k];
+        int value = std::atoi(argv[k + 1]);
+        if (flag == "--width") cam.image_width = value;
+        else if (flag == "--spp") cam.samples_per_pixel = value;
+        else if (flag == "--depth") cam.max_depth = value;
+        else {
+            std::cerr << "unknown option " << flag << '\n';
+            return 1;
+        }
+    }
 
     cam.render(world);
 }
