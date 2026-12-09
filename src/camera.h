@@ -4,6 +4,8 @@
 #include "hittable.h"
 #include "material.h"
 
+#include <chrono>
+
 class camera {
 public:
     double aspect_ratio = 1.0;  // width / height
@@ -21,6 +23,7 @@ public:
 
     void render(const hittable& world) {
         initialize();
+        auto start = std::chrono::steady_clock::now();
 
         std::cout << "P3\n" << image_width << ' ' << image_height_ << "\n255\n";
 
@@ -38,7 +41,8 @@ public:
             }
         }
 
-        std::clog << "\rDone.                 \n";
+        std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
+        std::clog << "\rDone in " << elapsed.count() << " s.          \n";
     }
 
 private:
