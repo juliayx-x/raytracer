@@ -30,6 +30,7 @@ public:
 
     int threads = 0;            // worker threads, 0 = one per core
     schedule mode = schedule::dynamic_rows;
+    int tile_size = 16;         // tile width/height in pixels, for schedule::tiles
 
     void render(const hittable& world) {
         initialize();
@@ -82,7 +83,6 @@ private:
     std::atomic<int> pixels_done_{0};  // shared by all threads, for the progress line
     std::atomic<int> next_row_{0};   // next row nobody has claimed yet (dynamic schedule)
     std::atomic<int> next_tile_{0};  // same idea for tiles
-    static constexpr int tile_size_ = 16;
 
     // work out everything that depends on the public settings
     void initialize() {
@@ -164,18 +164,18 @@ private:
             render_row(j, world);
     }
 
-    // tiles: like dynamic, but the work pieces are 16x16 squares instead of rows.
+    // tiles: like dynamic, but the work pieces are tile_size squares instead of rows.
     // neighbouring pixels hit the same objects, so a square keeps that data in cache
     void render_tiles(const hittable& world) {
-        int tiles_x = (image_width + tile_size_ - 1) / tile_size_;   // round up
-        int tiles_y = (image_height_ + tile_size_ - 1) / tile_size_;
+        int tiles_x = (image_width + tile_size - 1) / tile_size;   // round up
+        int tiles_y = (image_height_ + tile_size - 1) / tile_size;
         int count = tiles_x * tiles_y;
 
         for (int k = next_tile_.fetch_add(1); k < count; k = next_tile_.fetch_add(1)) {
-            int x0 = (k % tiles_x) * tile_size_;
-            int y0 = (k / tiles_x) * tile_size_;
-            int x1 = std::min(x0 + tile_size_, image_width);    // edge tiles can be smaller
-            int y1 = std::min(y0 + tile_size_, image_height_);
+            int x0 = (k % tiles_x) * tile_size;
+            int y0 = (k / tiles_x) * tile_size;
+            int x1 = std::min(x0 + tile_size, image_width);    // edge tiles can be smaller
+            int y1 = std::min(y0 + tile_size, image_height_);
 
             for (int j = y0; j < y1; ++j)
                 for (int i = x0; i < x1; ++i)
