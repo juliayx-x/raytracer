@@ -17,11 +17,17 @@ inline double degrees_to_radians(double degrees) {
     return degrees * pi / 180.0;
 }
 
+// thread_local: every thread gets its own generator, so threads never share
+// (or corrupt) one. fixed default seed, so every run gives the same image
+inline std::mt19937& rng() {
+    thread_local std::mt19937 gen;
+    return gen;
+}
+
 // random double in [0, 1)
 inline double random_double() {
-    static std::uniform_real_distribution<double> dist(0.0, 1.0);
-    static std::mt19937 gen;   // fixed default seed, so every run gives the same image
-    return dist(gen);
+    thread_local std::uniform_real_distribution<double> dist(0.0, 1.0);
+    return dist(rng());
 }
 
 // random double in [min, max)
