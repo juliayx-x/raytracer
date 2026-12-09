@@ -10,7 +10,10 @@ class hit_record {
 public:
     point3 p;
     vec3 normal;      // always points against the ray
-    shared_ptr<material> mat;  // what the hit object is made of
+    // what the hit object is made of. a plain pointer: the scene owns the material
+    // and outlives every hit record, so the record only borrows it. copying a
+    // shared_ptr here meant every thread kept bumping the same atomic ref counts
+    material* mat;
     double t;
     bool front_face;  // true if the ray hit the outside
 

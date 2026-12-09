@@ -29,7 +29,7 @@ public:
         rec.p = r.at(root);
         vec3 outward = (rec.p - center_) / radius_;   // dividing by r makes it unit length
         rec.set_face_normal(r, outward);
-        rec.mat = mat_;
+        rec.mat = mat_.get();
         return true;
     }
 
