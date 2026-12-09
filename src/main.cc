@@ -75,6 +75,7 @@ int main(int argc, char* argv[]) {
             if (arg == "static") cam.mode = schedule::static_rows;
             else if (arg == "interleaved") cam.mode = schedule::interleaved;
             else if (arg == "dynamic") cam.mode = schedule::dynamic_rows;
+            else if (arg == "tiles") cam.mode = schedule::tiles;
             else {
                 std::cerr << "unknown schedule " << arg << '\n';
                 return 1;

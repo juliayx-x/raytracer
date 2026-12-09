@@ -4,13 +4,14 @@
 #include "hittable.h"
 #include "material.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <thread>
 #include <vector>
 
 // how rows get split between threads
-enum class schedule { static_rows, interleaved, dynamic_rows };
+enum class schedule { static_rows, interleaved, dynamic_rows, tiles };
 
 class camera {
 public:
@@ -39,15 +40,17 @@ public:
         image_.assign(image_width * image_height_, color(0, 0, 0));
 
         int n = thread_count();
-        rows_done_ = 0;
+        pixels_done_ = 0;
         next_row_ = 0;
+        next_tile_ = 0;
         std::vector<std::thread> workers;
         for (int t = 0; t < n; ++t)
             workers.emplace_back([this, t, n, &world] { render_worker(t, n, world); });
 
         // the main thread does the printing so workers never touch the console
-        while (rows_done_ < image_height_) {
-            std::clog << "\rScanlines remaining: " << (image_height_ - rows_done_) << ' ' << std::flush;
+        int total = image_width * image_height_;
+        while (pixels_done_ < total) {
+            std::clog << "\rProgress: " << (100 * pixels_done_ / total) << "% " << std::flush;
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
 
@@ -76,8 +79,10 @@ private:
     vec3 u_, v_, w_;        // camera axes: right, up, backward
     vec3 disk_u_, disk_v_;  // lens disk radius along u and v
     std::vector<color> image_;  // framebuffer, row by row
-    std::atomic<int> rows_done_{0};  // shared by all threads, for the progress line
+    std::atomic<int> pixels_done_{0};  // shared by all threads, for the progress line
     std::atomic<int> next_row_{0};   // next row nobody has claimed yet (dynamic schedule)
+    std::atomic<int> next_tile_{0};  // same idea for tiles
+    static constexpr int tile_size_ = 16;
 
     // work out everything that depends on the public settings
     void initialize() {
@@ -132,6 +137,7 @@ private:
             case schedule::static_rows: render_static(t, n, world); break;
             case schedule::interleaved: render_interleaved(t, n, world); break;
             case schedule::dynamic_rows: render_dynamic(world); break;
+            case schedule::tiles: render_tiles(world); break;
         }
     }
 
@@ -158,12 +164,32 @@ private:
             render_row(j, world);
     }
 
+    // tiles: like dynamic, but the work pieces are 16x16 squares instead of rows.
+    // neighbouring pixels hit the same objects, so a square keeps that data in cache
+    void render_tiles(const hittable& world) {
+        int tiles_x = (image_width + tile_size_ - 1) / tile_size_;   // round up
+        int tiles_y = (image_height_ + tile_size_ - 1) / tile_size_;
+        int count = tiles_x * tiles_y;
+
+        for (int k = next_tile_.fetch_add(1); k < count; k = next_tile_.fetch_add(1)) {
+            int x0 = (k % tiles_x) * tile_size_;
+            int y0 = (k / tiles_x) * tile_size_;
+            int x1 = std::min(x0 + tile_size_, image_width);    // edge tiles can be smaller
+            int y1 = std::min(y0 + tile_size_, image_height_);
+
+            for (int j = y0; j < y1; ++j)
+                for (int i = x0; i < x1; ++i)
+                    image_[j * image_width + i] = render_pixel(i, j, world);
+            pixels_done_ += (x1 - x0) * (y1 - y0);
+        }
+    }
+
     // fill one row of the framebuffer. each row only touches its own pixels,
     // so different rows can be rendered in any order
     void render_row(int j, const hittable& world) {
         for (int i = 0; i < image_width; ++i)
             image_[j * image_width + i] = render_pixel(i, j, world);
-        rows_done_++;   // atomic, so threads finishing rows at the same time don't lose counts
+        pixels_done_ += image_width;   // atomic, so threads finishing at the same time don't lose counts
     }
 
     // average a bunch of random rays through pixel (i, j)
