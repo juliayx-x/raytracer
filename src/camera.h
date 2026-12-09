@@ -10,7 +10,7 @@
 #include <vector>
 
 // how rows get split between threads
-enum class schedule { static_rows, interleaved };
+enum class schedule { static_rows, interleaved, dynamic_rows };
 
 class camera {
 public:
@@ -28,7 +28,7 @@ public:
     double focus_dist = 10;     // distance to the plane that's perfectly sharp
 
     int threads = 0;            // worker threads, 0 = one per core
-    schedule mode = schedule::static_rows;
+    schedule mode = schedule::dynamic_rows;
 
     void render(const hittable& world) {
         initialize();
@@ -40,6 +40,7 @@ public:
 
         int n = thread_count();
         rows_done_ = 0;
+        next_row_ = 0;
         std::vector<std::thread> workers;
         for (int t = 0; t < n; ++t)
             workers.emplace_back([this, t, n, &world] { render_worker(t, n, world); });
@@ -76,6 +77,7 @@ private:
     vec3 disk_u_, disk_v_;  // lens disk radius along u and v
     std::vector<color> image_;  // framebuffer, row by row
     std::atomic<int> rows_done_{0};  // shared by all threads, for the progress line
+    std::atomic<int> next_row_{0};   // next row nobody has claimed yet (dynamic schedule)
 
     // work out everything that depends on the public settings
     void initialize() {
@@ -129,6 +131,7 @@ private:
         switch (mode) {
             case schedule::static_rows: render_static(t, n, world); break;
             case schedule::interleaved: render_interleaved(t, n, world); break;
+            case schedule::dynamic_rows: render_dynamic(world); break;
         }
     }
 
@@ -144,6 +147,14 @@ private:
     // a mix of cheap sky rows and expensive rows
     void render_interleaved(int t, int n, const hittable& world) {
         for (int j = t; j < image_height_; j += n)
+            render_row(j, world);
+    }
+
+    // dynamic: threads grab the next unclaimed row from a shared counter when they're free.
+    // fast threads (or threads that got cheap rows) just end up doing more rows
+    void render_dynamic(const hittable& world) {
+        // fetch_add hands out each number exactly once, even if threads ask at the same time
+        for (int j = next_row_.fetch_add(1); j < image_height_; j = next_row_.fetch_add(1))
             render_row(j, world);
     }
 
