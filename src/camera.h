@@ -3,6 +3,7 @@
 
 #include "hittable.h"
 #include "material.h"
+#include "thread_pool.h"
 
 #include <algorithm>
 #include <atomic>
@@ -11,7 +12,7 @@
 #include <vector>
 
 // how rows get split between threads
-enum class schedule { static_rows, interleaved, dynamic_rows, tiles };
+enum class schedule { static_rows, interleaved, dynamic_rows, tiles, pool };
 
 class camera {
 public:
@@ -44,19 +45,22 @@ public:
         pixels_done_ = 0;
         next_row_ = 0;
         next_tile_ = 0;
-        std::vector<std::thread> workers;
-        for (int t = 0; t < n; ++t)
-            workers.emplace_back([this, t, n, &world] { render_worker(t, n, world); });
+        if (mode == schedule::pool) {
+            // one job per row, handed out by the pool's queue
+            thread_pool pool(n);
+            for (int j = 0; j < image_height_; ++j)
+                pool.submit([this, j, &world] { render_row(j, world); });
+            show_progress();
+            pool.wait();
+        } else {
+            std::vector<std::thread> workers;
+            for (int t = 0; t < n; ++t)
+                workers.emplace_back([this, t, n, &world] { render_worker(t, n, world); });
 
-        // the main thread does the printing so workers never touch the console
-        int total = image_width * image_height_;
-        while (pixels_done_ < total) {
-            std::clog << "\rProgress: " << (100 * pixels_done_ / total) << "% " << std::flush;
-            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            show_progress();
+            for (std::thread& w : workers)
+                w.join();   // wait for every thread to finish before using the image
         }
-
-        for (std::thread& w : workers)
-            w.join();   // wait for every thread to finish before using the image
 
         std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
         std::clog << "\rDone in " << elapsed.count() << " s.          \n";
@@ -125,6 +129,15 @@ private:
         disk_v_ = disk_radius * v_;
     }
 
+    // the main thread does the printing so workers never touch the console
+    void show_progress() {
+        int total = image_width * image_height_;
+        while (pixels_done_ < total) {
+            std::clog << "\rProgress: " << (100 * pixels_done_ / total) << "% " << std::flush;
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    }
+
     // how many threads to actually start
     int thread_count() const {
         int n = threads > 0 ? threads : int(std::thread::hardware_concurrency());
@@ -138,6 +151,7 @@ private:
             case schedule::interleaved: render_interleaved(t, n, world); break;
             case schedule::dynamic_rows: render_dynamic(world); break;
             case schedule::tiles: render_tiles(world); break;
+            case schedule::pool: break;   // handled in render()
         }
     }
 
