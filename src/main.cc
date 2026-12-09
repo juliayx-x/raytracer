@@ -69,6 +69,7 @@ int main(int argc, char* argv[]) {
         if (flag == "--width") cam.image_width = value;
         else if (flag == "--spp") cam.samples_per_pixel = value;
         else if (flag == "--depth") cam.max_depth = value;
+        else if (flag == "--threads") cam.threads = value;
         else {
             std::cerr << "unknown option " << flag << '\n';
             return 1;

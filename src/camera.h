@@ -22,6 +22,8 @@ public:
     double defocus_angle = 0;   // how wide the cone of rays through each pixel is (0 = pinhole, no blur)
     double focus_dist = 10;     // distance to the plane that's perfectly sharp
 
+    int threads = 0;            // worker threads, 0 = one per core
+
     void render(const hittable& world) {
         initialize();
         auto start = std::chrono::steady_clock::now();
