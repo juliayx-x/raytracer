@@ -4,6 +4,7 @@
 #include "hittable.h"
 #include "material.h"
 
+#include <atomic>
 #include <chrono>
 #include <thread>
 #include <vector>
@@ -34,9 +35,17 @@ public:
         image_.assign(image_width * image_height_, color(0, 0, 0));
 
         int n = thread_count();
+        rows_done_ = 0;
         std::vector<std::thread> workers;
         for (int t = 0; t < n; ++t)
             workers.emplace_back([this, t, n, &world] { render_static(t, n, world); });
+
+        // the main thread does the printing so workers never touch the console
+        while (rows_done_ < image_height_) {
+            std::clog << "\rScanlines remaining: " << (image_height_ - rows_done_) << ' ' << std::flush;
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+
         for (std::thread& w : workers)
             w.join();   // wait for every thread to finish before using the image
 
@@ -62,6 +71,7 @@ private:
     vec3 u_, v_, w_;        // camera axes: right, up, backward
     vec3 disk_u_, disk_v_;  // lens disk radius along u and v
     std::vector<color> image_;  // framebuffer, row by row
+    std::atomic<int> rows_done_{0};  // shared by all threads, for the progress line
 
     // work out everything that depends on the public settings
     void initialize() {
@@ -123,6 +133,7 @@ private:
     void render_row(int j, const hittable& world) {
         for (int i = 0; i < image_width; ++i)
             image_[j * image_width + i] = render_pixel(i, j, world);
+        rows_done_++;   // atomic, so threads finishing rows at the same time don't lose counts
     }
 
     // average a bunch of random rays through pixel (i, j)
