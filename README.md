@@ -36,7 +36,7 @@ Final scene at 400×225, 50 spp, median of 3 runs (`scripts/bench.sh`):
 ![Speedup plot](bench/speedup.svg)
 
 - Static blocks fall behind because the top of the image is mostly cheap sky: at 2 threads it's 1.74× while the others reach 2.0×.
-- Nothing reaches 10× because 6 of the 10 cores are efficiency cores and clock speeds drop when every core is busy. Up to 4 threads (the performance cores) scaling is close to linear.
+- Nothing reaches 10× because 6 of the 10 cores are efficiency cores and clock speeds drop when every core is busy. 2 threads scale almost perfectly (2.0×), 4 threads give 3.1×.
 - Switching hit records from `shared_ptr<material>` to a borrowed `material*` (no atomic ref counting per hit) took 10 threads from 3.30 s to 2.91 s with dynamic rows.
 
 ## Progress

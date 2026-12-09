@@ -38,3 +38,17 @@
 - camera basis: w = unit(lookfrom - lookat), u = unit(cross(vup, w)), v = cross(w, u).
 - defocus: rays start from a random point on a lens disk and aim at the focus plane, so only things at focus_dist are sharp.
 - final scene: ~480 spheres, 1200x675, 500 spp, depth 50. 1105s (18m25s) single-threaded release on Apple M5. this is the baseline for multithreading.
+
+## Milestone 6: multithreading
+- framebuffer first: render into a vector<color>, write the PPM at the end. single-threaded and byte-identical (cmp), so the structure change was proven before any threads.
+- also split render into render_row / render_pixel, and added --width/--spp/--threads/--schedule flags so test renders are quick.
+- rng: thread_local generator, then reseed it per pixel from j*width+i. a pixel gets the same random numbers whatever thread renders it, so every schedule and thread count gives the exact same image (scripts/check.sh). the image changed once (new seeds), that became the new reference. reseeding costs ~3% at 20 spp, nothing at 500.
+- first try at threads gave no speedup at all: a python replace silently didn't match, so the loop was still single-threaded. user time = real time gave it away.
+- schedules: static blocks, interleaved rows, dynamic rows (atomic fetch_add counter), 16x16 tiles, thread pool (mutex + condition_variable queue, one job per row).
+- progress: workers bump an atomic pixel counter, only the main thread prints.
+- tsan: 0 races on every schedule. sanity check: put the static shared rng back in a scratch copy and tsan reported thousands of races, so the tool does work here.
+- hit_record held a shared_ptr<material>, so every hit did atomic ref count updates on counters shared by all threads. switched to a borrowed material* (scene owns materials and outlives the render). 10 threads: 3.30s -> 2.91s, image identical.
+- bench (400x225, 50 spp, median of 3): 1 thread 12.46s. at 10 threads static 2.90s, interleaved 2.74, dynamic 2.71, tiles 2.68 (4.66x), pool 2.72. static is worst because the top of the image is cheap sky (1.74x at 2 threads vs 2.0x for the rest).
+- ceiling ~4.6x on 10 cores: M5 has 4 performance + 6 efficiency cores and clocks drop under all-core load. 2 threads 2.0x, 4 threads 3.1x, 8 threads 4.6x.
+- final scene with tiles on 10 threads: 254s vs 1105s single-threaded (4.35x).
+- didn't try openmp: apple clang has no libomp unless installed (brew install libomp).
