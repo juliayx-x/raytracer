@@ -33,8 +33,7 @@ public:
         for (int j = 0; j < image_height_; ++j) {
             std::clog << "\rScanlines remaining: " << (image_height_ - j) << ' ' << std::flush;
 
-            for (int i = 0; i < image_width; ++i)
-                image_[j * image_width + i] = render_pixel(i, j, world);
+            render_row(j, world);
         }
 
         std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
@@ -99,6 +98,13 @@ private:
         double disk_radius = focus_dist * std::tan(degrees_to_radians(defocus_angle / 2));
         disk_u_ = disk_radius * u_;
         disk_v_ = disk_radius * v_;
+    }
+
+    // fill one row of the framebuffer. each row only touches its own pixels,
+    // so different rows can be rendered in any order
+    void render_row(int j, const hittable& world) {
+        for (int i = 0; i < image_width; ++i)
+            image_[j * image_width + i] = render_pixel(i, j, world);
     }
 
     // average a bunch of random rays through pixel (i, j)
