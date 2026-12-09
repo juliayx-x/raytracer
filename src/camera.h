@@ -30,7 +30,7 @@ public:
     double focus_dist = 10;     // distance to the plane that's perfectly sharp
 
     int threads = 0;            // worker threads, 0 = one per core
-    schedule mode = schedule::dynamic_rows;
+    schedule mode = schedule::tiles;    // fastest in bench/results.csv
     int tile_size = 16;         // tile width/height in pixels, for schedule::tiles
 
     void render(const hittable& world) {
