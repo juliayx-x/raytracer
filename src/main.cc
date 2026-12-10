@@ -28,7 +28,7 @@ int main(int argc, char* argv[]) {
 
             shared_ptr<material> mat;
             if (choose_mat < 0.8) {
-                // diffuse. multiplying two randoms skews towards darker colours
+                // diffuse. multiplying two randoms will skew towards darker colours
                 color albedo = color::random() * color::random();
                 mat = make_shared<lambertian>(albedo);
             } else if (choose_mat < 0.95) {
