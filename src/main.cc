@@ -22,7 +22,7 @@ int main(int argc, char* argv[]) {
             double choose_mat = random_double();
             point3 centre(a + 0.9 * random_double(), 0.2, b + 0.9 * random_double());
 
-            // leave room around the big metal sphere
+            // leave room around the main metal sphere
             if ((centre - point3(4, 0.2, 0)).length() <= 0.9)
                 continue;
 
