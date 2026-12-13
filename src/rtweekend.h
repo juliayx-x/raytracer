@@ -17,7 +17,7 @@ inline double degrees_to_radians(double degrees) {
     return degrees * pi / 180.0;
 }
 
-// thread_local: every thread gets its own generator, so threads never share
+// thread_local: every thread gets its own generator, so that threads never share
 // (or corrupt) one. fixed default seed, so every run gives the same image
 inline std::mt19937& rng() {
     thread_local std::mt19937 gen;
