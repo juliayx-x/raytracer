@@ -35,7 +35,7 @@ inline double random_double(double min, double max) {
     return min + (max - min) * random_double();
 }
 
-// these go after the helpers above because interval.h and vec3.h use them
+
 
 #include "color.h"
 #include "interval.h"
