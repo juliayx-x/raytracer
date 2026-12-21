@@ -17,7 +17,7 @@ cmake --build build
 
 The image is written to stdout as PPM; progress and render time go to stderr.
 
-Options: `--width N`, `--spp N`, `--depth N`, `--threads N` (0 = one per core), `--schedule static|interleaved|dynamic|tiles|pool`, `--tile N`.
+Options: `--width N`, `--spp N`, `--depth N`, `--threads N` (0 = one per core), `--schedule static|interleaved|dynamic|tiles|pool`, `--tile N`, `--bvh 0|1` (default 1), `--grid N` (sphere grid is 2N by 2N cells, default 11).
 
 ## Multithreading
 
@@ -39,6 +39,31 @@ Final scene at 400×225, 50 spp, median of 3 runs (`scripts/bench.sh`):
 - Nothing reaches 10× because 6 of the 10 cores are efficiency cores and clock speeds drop when every core is busy. 2 threads scale almost perfectly (2.0×), 4 threads give 3.1×.
 - Switching hit records from `shared_ptr<material>` to a borrowed `material*` (no atomic ref counting per hit) took 10 threads from 3.30 s to 2.91 s with dynamic rows.
 
+## BVH
+
+Without a BVH every ray tests every sphere. `bvh_node` sorts the scene into a binary tree of axis-aligned bounding boxes (split along the longest axis of each group, at the median), so a ray that misses a box skips everything inside it and a hit costs roughly log(n) box tests. It returns exactly the same closest hits as the plain list: the image is byte-identical with `--bvh 0` and `--bvh 1` (checked in `scripts/check.sh`).
+
+Time against scene size, 200×112, 10 spp, 10 threads, median of 3 (`scripts/bench_bvh.sh`; `--grid N` scales the sphere count):
+
+| Spheres | List | BVH | Speedup |
+|---|---|---|---|
+| 20 | 0.021 s | 0.025 s | 0.9× |
+| 100 | 0.025 s | 0.025 s | 1.0× |
+| 484 | 0.075 s | 0.025 s | 3.0× |
+| 1939 | 0.315 s | 0.047 s | 6.8× |
+| 7745 | 1.146 s | 0.052 s | 22× |
+
+The list grows linearly with the sphere count and the BVH barely moves. At the small sizes the run is dominated by fixed costs, so the BVH shows no gain (the 0.025 s floor is the same in both columns).
+
+Final scene at 400×225, 50 spp, median of 3:
+
+| | List | BVH | Speedup |
+|---|---|---|---|
+| 1 thread | 6.40 s | 2.20 s | 2.9× |
+| 10 threads | 1.45 s | 0.436 s | 3.3× |
+
+The full 1200×675, 500 spp render on 10 threads with the BVH took 40.0 s. The earlier 254 s (10 threads) and 1105 s (single-threaded) figures were measured in a different session. Re-timing the list on the same machine state gave 400×225 numbers about half of the old ones (6.40 s versus 12.46 s at 1 thread), so the 40 s should not be read as a pure 6.4× from the BVH.
+
 ## Progress
 
 - [x] Output an image, vec3, color
@@ -47,3 +72,4 @@ Final scene at 400×225, 50 spp, median of 3 runs (`scripts/bench.sh`):
 - [x] Antialiasing, diffuse materials
 - [x] Metal, glass, positionable camera, defocus blur
 - [x] Multithreading
+- [x] BVH
