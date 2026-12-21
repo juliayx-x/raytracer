@@ -10,6 +10,7 @@ add_executable(raytracer src/main.cc
         src/ray.h
         src/rtweekend.h
         src/interval.h
+        src/aabb.h
         src/hittable.h
         src/sphere.h
         src/hittable_list.h
