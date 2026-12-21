@@ -2,7 +2,7 @@
 # times the plain list against the bvh as the scene grows, median of 3 runs each.
 # usage: scripts/bench_bvh.sh [path/to/release/raytracer] > bench/bvh.csv
 bin=${1:-./build/raytracer}
-args="--width 200 --spp 10 --threads 10"
+args="--width 200 --spp 100 --threads 10"   # long enough that the 20 ms progress poll is noise
 runs=3
 
 # prints the median "Done in X s" time of $runs runs
