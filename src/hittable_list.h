@@ -14,7 +14,12 @@ public:
     hittable_list(shared_ptr<hittable> object) { add(object); }
 
     void clear() { objects.clear(); }
-    void add(shared_ptr<hittable> object) { objects.push_back(object); }
+    void add(shared_ptr<hittable> object) {
+        objects.push_back(object);
+        bbox_ = aabb(bbox_, object->bounding_box());   // grow to keep covering everything
+    }
+
+    aabb bounding_box() const override { return bbox_; }
 
     // check every object, keep the closest hit
     bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
@@ -31,6 +36,9 @@ public:
         }
         return hit_anything;
     }
+
+private:
+    aabb bbox_;
 };
 
 #endif
