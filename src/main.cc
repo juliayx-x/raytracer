@@ -28,6 +28,7 @@ int main(int argc, char* argv[]) {
 
 
     bool use_bvh = true;
+    int grid = 11;   // spheres sit on a grid of 2*grid by 2*grid cells
     // optional overrides for quick test renders, e.g. ./raytracer --width 400 --spp 20
     for (int k = 1; k + 1 < argc; k += 2) {
         std::string flag = argv[k];
@@ -38,6 +39,7 @@ int main(int argc, char* argv[]) {
         else if (flag == "--depth") cam.max_depth = value;
         else if (flag == "--threads") cam.threads = value;
         else if (flag == "--tile") cam.tile_size = value;
+        else if (flag == "--grid") grid = value;
         else if (flag == "--bvh") use_bvh = value != 0;
         else if (flag == "--schedule") {
             if (arg == "static") cam.mode = schedule::static_rows;
@@ -63,8 +65,8 @@ int main(int argc, char* argv[]) {
     world.add(make_shared<sphere>(point3(0, -1000, 0), 1000, ground));
 
     // grid of small spheres with random positions and materials
-    for (int a = -11; a < 11; a++) {
-        for (int b = -11; b < 11; b++) {
+    for (int a = -grid; a < grid; a++) {
+        for (int b = -grid; b < grid; b++) {
             double choose_mat = random_double();
             point3 centre(a + 0.9 * random_double(), 0.2, b + 0.9 * random_double());
 
@@ -92,6 +94,8 @@ int main(int argc, char* argv[]) {
     world.add(make_shared<sphere>(point3(0, 1, 0), 1.0, make_shared<dielectric>(1.5)));
     world.add(make_shared<sphere>(point3(-4, 1, 0), 1.0, make_shared<lambertian>(color(0.4, 0.2, 0.1))));
     world.add(make_shared<sphere>(point3(4, 1, 0), 1.0, make_shared<metal>(color(0.7, 0.6, 0.5), 0.0)));
+
+    std::cerr << "Spheres: " << world.objects.size() << '\n';
 
     // sort the scene into a tree. built after the scene so the random numbers used
     // for the scene stay the same
