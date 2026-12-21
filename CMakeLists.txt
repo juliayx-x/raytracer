@@ -14,6 +14,7 @@ add_executable(raytracer src/main.cc
         src/hittable.h
         src/sphere.h
         src/hittable_list.h
+        src/bvh.h
         src/camera.h
         src/material.h
         src/thread_pool.h)
