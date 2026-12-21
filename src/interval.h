@@ -10,6 +10,12 @@ public:
     interval() : min(+infinity), max(-infinity) {}
     interval(double min, double max) : min(min), max(max) {}
 
+    // the tightest interval that covers both a and b
+    interval(const interval& a, const interval& b) {
+        min = a.min <= b.min ? a.min : b.min;
+        max = a.max >= b.max ? a.max : b.max;
+    }
+
     double size() const { return max - min; }
 
     bool contains(double x) const { return min <= x && x <= max; }   // ends count
@@ -19,6 +25,12 @@ public:
         if (x < min) return min;
         if (x > max) return max;
         return x;
+    }
+
+    // grow by delta, split evenly on both sides
+    interval expand(double delta) const {
+        double padding = delta / 2;
+        return interval(min - padding, max + padding);
     }
 
     static const interval empty, universe;
