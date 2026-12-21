@@ -15,8 +15,12 @@ public:
 
     // builds the tree over objects[start, end). reorders that part of the vector
     bvh_node(std::vector<shared_ptr<hittable>>& objects, size_t start, size_t end) {
-        // first try: any axis will do, pick one at random
-        int axis = random_int(0, 2);
+        // split along the axis the objects are most spread out on, so the two halves
+        // end up as small and separate as possible. also makes the build deterministic
+        bbox = aabb::empty;
+        for (size_t i = start; i < end; i++)
+            bbox = aabb(bbox, objects[i]->bounding_box());
+        int axis = bbox.longest_axis();
 
         auto comparator = [axis](const shared_ptr<hittable>& a, const shared_ptr<hittable>& b) {
             return a->bounding_box().axis_interval(axis).min < b->bounding_box().axis_interval(axis).min;
@@ -35,7 +39,6 @@ public:
             right = make_shared<bvh_node>(objects, mid, end);
         }
 
-        bbox = aabb(left->bounding_box(), right->bounding_box());
     }
 
     bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
