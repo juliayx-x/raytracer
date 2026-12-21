@@ -52,3 +52,17 @@
 - ceiling ~4.6x on 10 cores: M5 has 4 performance + 6 efficiency cores and clocks drop under all-core load. 2 threads 2.0x, 4 threads 3.1x, 8 threads 4.6x.
 - final scene with tiles on 10 threads: 254s vs 1105s single-threaded (4.35x).
 - didn't try openmp: apple clang has no libomp unless installed (brew install libomp).
+
+## Milestone 7: BVH
+- aabb is one interval per axis. slab test: for each axis find the t range where the ray is between the two planes, shrink ray_t to the overlap, miss as soon as the range is empty. 1/direction is inf when parallel to an axis, and the comparisons still work out.
+- every hittable gets bounding_box(). sphere is center +- radius, list grows its box in add().
+- bvh_node splits a group in two and keeps the box around both. a ray that misses a node's box skips the whole subtree, so a hit is about log(n) box tests instead of n sphere tests. leaf with one object points both children at it, so hit() never checks for null.
+- hit(): the right child gets the interval shrunk to the left hit, same as the list does with closest.
+- first version split on a random axis, then switched to the longest axis of the group's box. both give the same image. longest axis also takes the random numbers out of the build.
+- byte-identical to the plain list at 400x20spp, before and after both versions, and with --bvh 0. the closest hit doesn't depend on search order. the bvh is built after the scene so random_int doesn't shift the scene's random numbers.
+- main had to parse the cli before building the scene so --grid and --bvh could work. also now prints "Spheres: N" to stderr.
+- scaling (200x112, 10spp, 10 threads): 20 spheres 0.021s list vs 0.025s bvh, 484: 0.075 vs 0.025, 1939: 0.315 vs 0.047, 7745: 1.146 vs 0.052. list is linear, bvh is almost flat. below ~100 spheres there's no gain.
+- standard bench (400x225, 50spp): 1 thread 6.40s -> 2.20s, 10 threads 1.45s -> 0.436s.
+- final scene 1200x675 500spp on 10 threads: 40.0s with the bvh.
+- surprising: the list baseline now takes 6.4s at 1 thread where milestone 6 measured 12.46s for the same settings, so the old 254s final time isn't directly comparable. didn't re-run the full list render.
+- check.sh passes with the bvh, tsan reports 0 races on every schedule.
