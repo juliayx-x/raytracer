@@ -2,6 +2,7 @@
 #define HITTABLE_H
 
 #include "rtweekend.h"
+#include "aabb.h"
 
 class material;  // defined in material.h, which includes this file
 
@@ -29,6 +30,10 @@ class hittable {
 public:
     virtual ~hittable() = default;
     virtual bool hit(const ray& r, interval ray_t, hit_record& rec) const = 0;
+
+    // box around the object, so a bvh can skip it cheaply
+    // (placeholder until every shape has its own, then it becomes pure virtual)
+    virtual aabb bounding_box() const { return aabb::universe; }
 };
 
 #endif 
