@@ -1,6 +1,7 @@
 #!/bin/bash
 # renders a small image on 1 thread, then with every schedule and thread count,
-# and checks they're all byte-identical. usage: scripts/check.sh [path/to/raytracer]
+# and checks they're all byte-identical.
+# also checks --bvh 0 against the default bvh. usage: scripts/check.sh [path/to/raytracer]
 bin=${1:-./build/raytracer}
 args="--width 200 --spp 10"
 tmp=$(mktemp -d)
@@ -18,6 +19,15 @@ for s in static interleaved dynamic tiles pool; do
         fi
     done
 done
+
+# the plain list and the bvh must find the same closest hits
+$bin $args --threads 1 --bvh 0 > "$tmp/list.ppm" 2>/dev/null
+if cmp -s "$tmp/ref.ppm" "$tmp/list.ppm"; then
+    echo "ok    bvh 0 vs 1"
+else
+    echo "FAIL  bvh 0 vs 1"
+    fail=1
+fi
 
 rm -r "$tmp"
 exit $fail
