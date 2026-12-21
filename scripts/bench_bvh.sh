@@ -13,7 +13,7 @@ median_time() {
 }
 
 echo "grid,spheres,list_seconds,bvh_seconds"
-for g in 2 5 11 22; do
+for g in 2 5 11 22 44; do
     spheres=$($bin $args --grid $g --width 8 --spp 1 2>&1 >/dev/null | tr '\r' '\n' | grep Spheres | awk '{print $2}')
     echo "$g,$spheres,$(median_time --grid $g --bvh 0),$(median_time --grid $g --bvh 1)"
 done
