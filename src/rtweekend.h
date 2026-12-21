@@ -35,6 +35,11 @@ inline double random_double(double min, double max) {
     return min + (max - min) * random_double();
 }
 
+// random int in [min, max]
+inline int random_int(int min, int max) {
+    return int(random_double(min, max + 1));
+}
+
 
 
 #include "color.h"
