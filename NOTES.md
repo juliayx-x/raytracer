@@ -61,8 +61,8 @@
 - first version split on a random axis, then switched to the longest axis of the group's box. both give the same image. longest axis also takes the random numbers out of the build.
 - byte-identical to the plain list at 400x20spp, before and after both versions, and with --bvh 0. the closest hit doesn't depend on search order. the bvh is built after the scene so random_int doesn't shift the scene's random numbers.
 - main had to parse the cli before building the scene so --grid and --bvh could work. also now prints "Spheres: N" to stderr.
-- scaling (200x112, 10spp, 10 threads): 20 spheres 0.021s list vs 0.025s bvh, 484: 0.075 vs 0.025, 1939: 0.315 vs 0.047, 7745: 1.146 vs 0.052. list is linear, bvh is almost flat. below ~100 spheres there's no gain.
+- scaling bench first used 10 spp, but bvh times all landed on ~0.025s: that's the 20 ms sleep in the progress loop, not the render. reran at 100 spp: 20 spheres 0.095s list vs 0.104s bvh, 484: 0.92 vs 0.28, 1939: 4.09 vs 0.36, 7745: 17.7 vs 0.43 (41x). list is linear, bvh is almost flat. below ~100 spheres there's no gain.
 - standard bench (400x225, 50spp): 1 thread 6.40s -> 2.20s, 10 threads 1.45s -> 0.436s.
-- final scene 1200x675 500spp on 10 threads: 40.0s with the bvh.
-- surprising: the list baseline now takes 6.4s at 1 thread where milestone 6 measured 12.46s for the same settings, so the old 254s final time isn't directly comparable. didn't re-run the full list render.
+- final scene 1200x675 500spp on 10 threads, same session: 147s list vs 40.0s bvh (3.7x).
+- surprising: the list baseline took 6.4s at 1 thread where milestone 6 measured 12.46s. rebuilt the milestone 6 commit and it also took 6.47s, so the machine was just slower that day (power mode / heat), not the code. only compare numbers measured in the same session.
 - check.sh passes with the bvh, tsan reports 0 races on every schedule.
