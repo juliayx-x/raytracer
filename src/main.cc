@@ -1,6 +1,7 @@
 #include "rtweekend.h"
 
 #include "bvh.h"
+#include "obj_loader.h"
 #include "camera.h"
 #include "hittable.h"
 #include "hittable_list.h"
@@ -28,6 +29,7 @@ int main(int argc, char* argv[]) {
 
 
     bool use_bvh = true;
+    std::string obj_path;   // optional mesh to add to the scene
     int grid = 11;   // spheres sit on a grid of 2*grid by 2*grid cells
     // optional overrides for quick test renders, e.g. ./raytracer --width 400 --spp 20
     for (int k = 1; k + 1 < argc; k += 2) {
@@ -40,6 +42,7 @@ int main(int argc, char* argv[]) {
         else if (flag == "--threads") cam.threads = value;
         else if (flag == "--tile") cam.tile_size = value;
         else if (flag == "--grid") grid = value;
+        else if (flag == "--obj") obj_path = arg;
         else if (flag == "--bvh") use_bvh = value != 0;
         else if (flag == "--schedule") {
             if (arg == "static") cam.mode = schedule::static_rows;
@@ -96,6 +99,13 @@ int main(int argc, char* argv[]) {
     world.add(make_shared<sphere>(point3(4, 1, 0), 1.0, make_shared<metal>(color(0.7, 0.6, 0.5), 0.0)));
 
     std::cerr << "Spheres: " << world.objects.size() << '\n';
+
+    // optional mesh, added last so the scene's random numbers don't change
+    if (!obj_path.empty()) {
+        auto gold = make_shared<metal>(color(0.8, 0.6, 0.2), 0.05);
+        hittable_list mesh = load_obj(obj_path, gold, 0.6, vec3(2, 0.6, 2.5));
+        for (const auto& tri : mesh.objects) world.add(tri);   // loose, so the bvh can split the triangles
+    }
 
     // sort the scene into a tree. built after the scene so the random numbers used
     // for the scene stay the same
