@@ -24,6 +24,14 @@ public:
         z = interval(a.z, b.z);
     }
 
+    // a flat box (like a triangle's) has no thickness, so give thin axes a little
+    void pad_to_minimums() {
+        const double delta = 0.0001;
+        if (x.size() < delta) x = x.expand(delta);
+        if (y.size() < delta) y = y.expand(delta);
+        if (z.size() < delta) z = z.expand(delta);
+    }
+
     // which axis is the box longest along (0 = x, 1 = y, 2 = z)
     int longest_axis() const {
         if (x.size() > y.size())

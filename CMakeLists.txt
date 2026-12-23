@@ -13,6 +13,7 @@ add_executable(raytracer src/main.cc
         src/aabb.h
         src/hittable.h
         src/sphere.h
+        src/triangle.h
         src/hittable_list.h
         src/bvh.h
         src/camera.h
