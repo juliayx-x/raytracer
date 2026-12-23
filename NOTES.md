@@ -66,3 +66,14 @@
 - final scene 1200x675 500spp on 10 threads, same session: 147s list vs 40.0s bvh (3.7x).
 - surprising: the list baseline took 6.4s at 1 thread where milestone 6 measured 12.46s. rebuilt the milestone 6 commit and it also took 6.47s, so the machine was just slower that day (power mode / heat), not the code. only compare numbers measured in the same session.
 - check.sh passes with the bvh, tsan reports 0 races on every schedule.
+
+## Milestone 8: triangle meshes
+- triangle is moller-trumbore: edges e1, e2 from vertex a, solve origin + t*dir = a + u*e1 + v*e2 with cross products. parallel rays (|det| < 1e-8) miss. normal is cross(e1,e2), set_face_normal flips it for back hits.
+- a flat triangle has a zero-thickness box on an axis and the slab test can miss it, so aabb got pad_to_minimums() (0.0001 on any thin axis).
+- load_obj handles v and f only, f tokens i, i/t, i/t/n, i//n, negative indices, fan triangulation for quads and up. everything else is ignored. a bad index drops that face.
+- models/torus.obj comes from scripts/make_torus.py: 64x32 quads written as 4-vertex faces = 4096 triangles, so the fan code runs.
+- sanity check before wiring it up: one red triangle in the scene rendered and showed up (also in the reflections).
+- without --obj the image is byte-identical to the previous commit (cmp at 400 wide, 20 spp). mesh is added after the scene so random numbers don't shift.
+- first version added the loaded list as one object, which made the bvh treat all 4096 triangles as a single leaf (linear scan). adding the triangles to the world one by one lets the bvh split them.
+- bench (400x225, 50spp, 10 threads, median of 3, torus scene): bvh 1.17s vs list 62.6s (54x).
+- 600 wide, 100 spp torus render: 5.9s. check.sh passes, tsan 0 races on every schedule.
