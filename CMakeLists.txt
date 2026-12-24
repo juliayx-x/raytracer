@@ -13,6 +13,7 @@ add_executable(raytracer src/main.cc
         src/aabb.h
         src/hittable.h
         src/texture.h
+        src/perlin.h
         src/sphere.h
         src/triangle.h
         src/obj_loader.h

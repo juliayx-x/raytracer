@@ -3,6 +3,7 @@
 
 #include "rtweekend.h"
 #include "vec3.h"
+#include "perlin.h"
 
 // a colour that can change across a surface. u, v are surface coordinates in
 // [0,1]; p is the hit point, for textures defined in 3d space
@@ -50,6 +51,20 @@ private:
     double inv_scale_;
     shared_ptr<texture> even_;
     shared_ptr<texture> odd_;
+};
+
+// marbled stripes: a sine wave along z, shaken around by turbulence
+class noise_texture : public texture {
+public:
+    noise_texture(double scale) : scale_(scale) {}
+
+    color value(double /*u*/, double /*v*/, const point3& p) const override {
+        return color(0.5, 0.5, 0.5) * (1 + std::sin(scale_ * p.z() + 10 * noise_.turb(p, 7)));
+    }
+
+private:
+    perlin noise_;
+    double scale_;
 };
 
 #endif
