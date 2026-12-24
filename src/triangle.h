@@ -34,6 +34,8 @@ public:
 
         rec.t = t;
         rec.p = r.at(t);
+        rec.u = u;   // barycentric coords double as uv for now
+        rec.v = v;
         rec.set_face_normal(r, normal_);
         rec.mat = mat_.get();
         return true;

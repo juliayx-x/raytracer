@@ -2,6 +2,7 @@
 #define MATERIAL_H
 
 #include "hittable.h"
+#include "texture.h"
 
 // what happens to a ray after it hits a surface.
 // scatter() returns false if the ray is absorbed, otherwise fills in the
@@ -19,7 +20,8 @@ public:
 // matte surface: scatter in a random direction bunched around the normal
 class lambertian : public material {
 public:
-    lambertian(const color& albedo) : albedo_(albedo) {}
+    lambertian(const color& albedo) : tex_(make_shared<solid_color>(albedo)) {}
+    lambertian(shared_ptr<texture> tex) : tex_(tex) {}
 
     bool scatter(const ray& /*r_in*/, const hit_record& rec,
                  color& attenuation, ray& scattered) const override {
@@ -30,12 +32,12 @@ public:
             dir = rec.normal;
 
         scattered = ray(rec.p, dir);
-        attenuation = albedo_;
+        attenuation = tex_->value(rec.u, rec.v, rec.p);
         return true;
     }
 
 private:
-    color albedo_;  // fraction of each colour that gets reflected
+    shared_ptr<texture> tex_;  // fraction of each colour that gets reflected, per point
 };
 
 // shiny surface: mirror reflection, blurred by fuzz (0 = perfect mirror)

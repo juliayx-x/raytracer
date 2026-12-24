@@ -16,6 +16,7 @@ public:
     // shared_ptr here meant every thread kept bumping the same atomic ref counts
     material* mat;
     double t;
+    double u, v;      // surface coordinates for textures, both in [0,1]
     bool front_face;  // true if the ray hit the outside
 
     // outward_normal must be unit length

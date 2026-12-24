@@ -33,6 +33,7 @@ public:
         rec.p = r.at(root);
         vec3 outward = (rec.p - center_) / radius_;   // dividing by r makes it unit length
         rec.set_face_normal(r, outward);
+        get_sphere_uv(outward, rec.u, rec.v);
         rec.mat = mat_.get();
         return true;
     }
@@ -40,6 +41,15 @@ public:
     aabb bounding_box() const override { return bbox_; }
 
 private:
+    // map a point on the unit sphere to (u, v): u is the angle around the y axis
+    // (0..1), v goes from the bottom pole (0) to the top pole (1)
+    static void get_sphere_uv(const point3& p, double& u, double& v) {
+        double theta = std::acos(-p.y());
+        double phi = std::atan2(-p.z(), p.x()) + pi;
+        u = phi / (2 * pi);
+        v = theta / pi;
+    }
+
     point3 center_;
     double radius_;
     shared_ptr<material> mat_;
