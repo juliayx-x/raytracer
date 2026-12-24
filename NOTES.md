@@ -77,3 +77,14 @@
 - first version added the loaded list as one object, which made the bvh treat all 4096 triangles as a single leaf (linear scan). adding the triangles to the world one by one lets the bvh split them.
 - bench (400x225, 50spp, 10 threads, median of 3, torus scene): bvh 1.17s vs list 62.6s (54x).
 - 600 wide, 100 spp torus render: 5.9s. check.sh passes, tsan 0 races on every schedule.
+
+## Milestone 9: textures
+- texture is a base class with value(u, v, p). solid_color, checker_texture (floor(p/scale) parity, works in 3d so no uv needed), noise_texture, image_texture. lambertian holds a shared_ptr<texture>; the color constructor wraps a solid_color.
+- hit_record got u, v. sphere uses the book's theta/phi mapping on the outward normal. triangle just puts its barycentric u, v there (no vertex uvs from the obj yet, so meshes can't carry an image properly).
+- perlin: gradient noise with 256 random unit vectors, 3 permutation tables, hermite-smoothed trilinear blend, turbulence of 7 octaves. it draws random numbers when built, so it is only built in the textures scene and the default scene's random sequence is untouched.
+- no stb_image (no downloads). wrote a ppm reader for P3 and P6 in src/image.h. handles comments and maxval below 255. picture comes from scripts/make_texture.py: 512x256 planet from sine sums of the 3d position so the longitude seam and poles wrap cleanly, red equator line to show orientation. file is 384 KB.
+- image values are squared to get linear colour, since the output is gamma-encoded with sqrt.
+- default render and --obj render are byte-identical to the commit before (cmp at 400 wide, 20 spp). check.sh passes, tsan 0 races on every schedule (and on the textures scene, pool, 100 wide).
+- textures scene 600 wide, 100 spp, 10 threads: 2.56 s. planet came out upright with the north cap on top on the first try (v is flipped when sampling).
+- my first png converter failed on the output: the renderer writes P3 ascii, not P6, so it printed noise until I parsed ascii.
+- main.cc: the final scene moved into final_scene(), textures_scene() sits next to it, --scene picks one.

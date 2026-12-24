@@ -17,7 +17,7 @@ cmake --build build
 
 The image is written to stdout as PPM; progress and render time go to stderr.
 
-Options: `--width N`, `--spp N`, `--depth N`, `--threads N` (0 = one per core), `--schedule static|interleaved|dynamic|tiles|pool`, `--tile N`, `--bvh 0|1` (default 1), `--obj path` (add an OBJ mesh to the scene), `--grid N` (sphere grid is 2N by 2N cells, default 11).
+Options: `--width N`, `--spp N`, `--depth N`, `--threads N` (0 = one per core), `--schedule static|interleaved|dynamic|tiles|pool`, `--tile N`, `--bvh 0|1` (default 1), `--obj path` (add an OBJ mesh to the scene), `--scene final|textures` (default final), `--grid N` (sphere grid is 2N by 2N cells, default 11).
 
 ## Multithreading
 
@@ -83,6 +83,23 @@ The Mac ran about twice as fast in this session as when the multithreading table
 
 That is 54× faster with the BVH. Without `--obj` the image is byte-identical to before.
 
+## Textures
+
+Materials ask a `texture` for their colour instead of holding one. `texture::value(u, v, p)` gets the surface coordinates and the hit point, so a texture can be defined on the surface or in space. A hit record now carries `u, v` (spheres use latitude/longitude, triangles use their barycentric coordinates).
+
+- `solid_color`: one colour everywhere. `lambertian(color)` wraps it, so old scenes are unchanged.
+- `checker_texture`: alternates two textures by the parity of `floor(p / scale)`. It uses the 3D position, so it works on any shape.
+- `noise_texture`: Perlin gradient noise (256 random unit vectors, permuted lattice, smoothed trilinear blend), with 7 octaves of turbulence feeding a sine, which gives the marble stripes. The tables use random numbers, so it is built on the main thread while the scene is set up.
+- `image_texture`: looks up a pixel by `(u, 1 - v)`, and squares the value to go from the image's gamma encoding to linear light (the renderer encodes with sqrt). A missing file gives solid cyan.
+
+There is no stb_image: downloading a library for one file format was not worth it, so `src/image.h` reads P3 and P6 PPM files itself (about 70 lines). `scripts/make_texture.py` generates `textures/planet.ppm` (512x256, 384 KB), a procedural planet with a red equator line and polar caps, which makes wrong orientation or a seam easy to spot.
+
+`--scene textures` renders a checker ground, a marble sphere, the planet and a metal sphere:
+
+![Textures](renders/20-textures.png)
+
+600 wide, 100 spp, 10 threads, BVH: 2.56 s. Without `--scene` the image is byte-identical to before (also with `--obj`).
+
 ## Progress
 
 - [x] Output an image, vec3, color
@@ -93,3 +110,4 @@ That is 54× faster with the BVH. Without `--obj` the image is byte-identical to
 - [x] Multithreading
 - [x] BVH
 - [x] Triangle meshes + OBJ
+- [x] Textures
