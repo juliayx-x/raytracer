@@ -1,0 +1,118 @@
+#include "test.h"
+
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+#include "rtweekend.h"
+#include "material.h"
+#include "sphere.h"
+#include "bvh.h"
+#include "obj_loader.h"
+#include "camera.h"
+
+TEST(bvh_matches_list) {
+    rng().seed(42);
+    auto m = make_shared<lambertian>(color(0.5, 0.5, 0.5));
+    hittable_list list;
+    for (int i = 0; i < 200; i++) {
+        point3 c = vec3::random(-8, 8);
+        list.add(make_shared<sphere>(c, random_double(0.5, 1.5), m));
+    }
+    bvh_node tree(list);   // copies the list, so the plain list stays in its own order
+
+    int hits = 0, mismatches = 0;
+    for (int i = 0; i < 1000; i++) {
+        ray r(vec3::random(-10, 10), random_unit_vector());
+        hit_record a, b;
+        bool ha = list.hit(r, interval(0.001, infinity), a);
+        bool hb = tree.hit(r, interval(0.001, infinity), b);
+        if (ha) hits++;
+        if (ha != hb || (ha && a.t != b.t)) mismatches++;
+    }
+    CHECK(mismatches == 0);
+    CHECK(hits > 100);   // the scene is dense enough that the test means something
+}
+
+// writes text to a temp file and returns its path
+static std::string write_temp(const std::string& name, const std::string& text) {
+    std::string path = (std::filesystem::temp_directory_path() / name).string();
+    std::ofstream(path) << text;
+    return path;
+}
+
+TEST(obj_quad_becomes_two_triangles) {
+    auto m = make_shared<lambertian>(color(1, 1, 1));
+    std::string p = write_temp("rt_quad.obj", "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n");
+    CHECK(load_obj(p, m).objects.size() == 2);
+    std::filesystem::remove(p);
+}
+
+TEST(obj_face_token_forms) {
+    auto m = make_shared<lambertian>(color(1, 1, 1));
+    std::string p = write_temp("rt_tokens.obj",
+        "v 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvn 0 0 1\n"
+        "f 1/1/1 2/1/1 3/1/1\n"
+        "f 1//1 2//1 3//1\n"
+        "f 1/1 2/1 3/1\n");
+    CHECK(load_obj(p, m).objects.size() == 3);
+    std::filesystem::remove(p);
+}
+
+TEST(obj_negative_indices) {
+    auto m = make_shared<lambertian>(color(1, 1, 1));
+    std::string p = write_temp("rt_neg.obj", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf -3 -2 -1\n");
+    hittable_list mesh = load_obj(p, m);
+    CHECK(mesh.objects.size() == 1);
+    hit_record rec;
+    CHECK(mesh.hit(ray(point3(0.2, 0.2, 1), vec3(0, 0, -1)), interval(0.001, infinity), rec));
+    std::filesystem::remove(p);
+}
+
+TEST(obj_bad_index_drops_face) {
+    auto m = make_shared<lambertian>(color(1, 1, 1));
+    std::string p = write_temp("rt_bad.obj", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 9\nf 1 2 3\n");
+    CHECK(load_obj(p, m).objects.size() == 1);
+    std::filesystem::remove(p);
+}
+
+TEST(obj_missing_file_is_empty) {
+    auto m = make_shared<lambertian>(color(1, 1, 1));
+    CHECK(load_obj("/no/such/file.obj", m).objects.empty());
+}
+
+// renders a tiny scene and returns the ppm text that camera wrote to cout
+static std::string render_tiny(int threads, schedule mode) {
+    rng().seed(5);
+    hittable_list world;
+    world.add(make_shared<sphere>(point3(0, 0, -2), 1, make_shared<lambertian>(color(0.7, 0.3, 0.3))));
+    world.add(make_shared<sphere>(point3(0, -101, -2), 100, make_shared<metal>(color(0.5, 0.5, 0.5), 0.3)));
+
+    camera cam;
+    cam.aspect_ratio = 2.0;
+    cam.image_width = 16;
+    cam.samples_per_pixel = 2;
+    cam.max_depth = 5;
+    cam.threads = threads;
+    cam.mode = mode;
+    cam.tile_size = 4;
+
+    // camera writes the image to cout and progress to clog: capture both
+    std::ostringstream out, log;
+    std::streambuf* old_out = std::cout.rdbuf(out.rdbuf());
+    std::streambuf* old_log = std::clog.rdbuf(log.rdbuf());
+    cam.render(world);
+    std::cout.rdbuf(old_out);
+    std::clog.rdbuf(old_log);
+    return out.str();
+}
+
+TEST(render_identical_for_any_threads_and_schedule) {
+    std::string base = render_tiny(1, schedule::static_rows);
+    CHECK(base.size() > 100);
+    CHECK(render_tiny(4, schedule::static_rows) == base);
+    CHECK(render_tiny(4, schedule::interleaved) == base);
+    CHECK(render_tiny(3, schedule::dynamic_rows) == base);
+    CHECK(render_tiny(4, schedule::tiles) == base);
+    CHECK(render_tiny(4, schedule::pool) == base);
+}
