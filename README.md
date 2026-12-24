@@ -100,6 +100,16 @@ There is no stb_image: downloading a library for one file format was not worth i
 
 600 wide, 100 spp, 10 threads, BVH: 2.56 s. Without `--scene` the image is byte-identical to before (also with `--obj`).
 
+## Tests
+
+```bash
+cmake --build build && ctest --test-dir build
+```
+
+44 tests in `tests/` (about 0.3 s): vec3 math, interval, ray, sphere and triangle hits (normals, uv, grazing, inside, `ray_t` limits), aabb slabs, reflect/refract/glass total internal reflection, lambertian scatter, textures (checker, image, perlin, missing file), BVH against the plain list on 200 random spheres and 1000 rays, the OBJ loader (quads, `i/t/n` and `i//n` tokens, negative indices, bad files), and a tiny render that must be pixel-identical for 1 or 4 threads on every schedule.
+
+The harness is `tests/test.h` (about 60 lines: a `TEST` macro that registers into a list, `CHECK` and `CHECK_NEAR` that report file:line and keep going) instead of Catch2 or GoogleTest, so there is nothing to download and the project still builds from a bare compiler and CMake.
+
 ## Progress
 
 - [x] Output an image, vec3, color
@@ -111,3 +121,4 @@ There is no stb_image: downloading a library for one file format was not worth i
 - [x] BVH
 - [x] Triangle meshes + OBJ
 - [x] Textures
+- [x] Unit tests

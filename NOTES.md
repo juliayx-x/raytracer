@@ -88,3 +88,11 @@
 - textures scene 600 wide, 100 spp, 10 threads: 2.56 s. planet came out upright with the north cap on top on the first try (v is flipped when sampling).
 - my first png converter failed on the output: the renderer writes P3 ascii, not P6, so it printed noise until I parsed ascii.
 - main.cc: the final scene moved into final_scene(), textures_scene() sits next to it, --scene picks one.
+
+## Milestone 10: unit tests
+- no catch2/googletest (no downloads): tests/test.h is a registry plus TEST, CHECK, CHECK_NEAR (~60 lines). checks record file:line and keep going, test_main prints ok/FAIL per test and returns 1 on any failure. ctest runs it as one test, `unit`.
+- 44 tests in 5 files, whole suite about 0.3 s. debug and release both build with 0 warnings. main raytracer target untouched.
+- the camera writes the image to std::cout, but swapping cout/clog rdbufs in the test captures it, so the determinism check (1 thread vs 4, every schedule, 16 px wide, 2 spp) runs as a unit test too. scripts/check.sh still covers full-size images.
+- bvh vs list: exact equality of t on 1000 rays against 200 spheres, as expected since the closest hit doesn't depend on order. my first scene was too sparse (under 100 rays hit anything), so the test would have proved little; shrank the region.
+- the checker and image tests rely on floor and clamp behaviour, so negative coordinates and u=1 / v=0 are checked on purpose.
+- no bugs found in src/.
