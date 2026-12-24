@@ -7,63 +7,13 @@
 #include "hittable_list.h"
 #include "material.h"
 #include "sphere.h"
+#include "texture.h"
 
 #include <cstdlib>
 #include <string>
 
-int main(int argc, char* argv[]) {
-    //camera
-    camera cam;
-    cam.aspect_ratio = 16.0 / 9.0;
-    cam.image_width = 1200;
-    cam.samples_per_pixel = 500;
-    cam.max_depth = 50;
-
-    cam.vfov = 20;
-    cam.lookfrom = point3(13, 2, 3);
-    cam.lookat = point3(0, 0, 0);
-    cam.vup = vec3(0, 1, 0);
-
-    cam.defocus_angle = 0.6;
-    cam.focus_dist = 10.0;
-
-
-    bool use_bvh = true;
-    std::string obj_path;   // optional mesh to add to the scene
-    int grid = 11;   // spheres sit on a grid of 2*grid by 2*grid cells
-    // optional overrides for quick test renders, e.g. ./raytracer --width 400 --spp 20
-    for (int k = 1; k + 1 < argc; k += 2) {
-        std::string flag = argv[k];
-        std::string arg = argv[k + 1];
-        int value = std::atoi(arg.c_str());
-        if (flag == "--width") cam.image_width = value;
-        else if (flag == "--spp") cam.samples_per_pixel = value;
-        else if (flag == "--depth") cam.max_depth = value;
-        else if (flag == "--threads") cam.threads = value;
-        else if (flag == "--tile") cam.tile_size = value;
-        else if (flag == "--grid") grid = value;
-        else if (flag == "--obj") obj_path = arg;
-        else if (flag == "--bvh") use_bvh = value != 0;
-        else if (flag == "--schedule") {
-            if (arg == "static") cam.mode = schedule::static_rows;
-            else if (arg == "interleaved") cam.mode = schedule::interleaved;
-            else if (arg == "dynamic") cam.mode = schedule::dynamic_rows;
-            else if (arg == "tiles") cam.mode = schedule::tiles;
-            else if (arg == "pool") cam.mode = schedule::pool;
-            else {
-                std::cerr << "unknown schedule " << arg << '\n';
-                return 1;
-            }
-        }
-        else {
-            std::cerr << "unknown option " << flag << '\n';
-            return 1;
-        }
-    }
-
-    //world
-    hittable_list world;
-
+// the book's final scene: random spheres on a grid, three big ones, optional mesh
+static void final_scene(hittable_list& world, int grid, const std::string& obj_path) {
     auto ground = make_shared<lambertian>(color(0.5, 0.5, 0.5));
     world.add(make_shared<sphere>(point3(0, -1000, 0), 1000, ground));
 
@@ -106,6 +56,90 @@ int main(int argc, char* argv[]) {
         hittable_list mesh = load_obj(obj_path, gold, 0.6, vec3(2, 0.6, 2.5));
         for (const auto& tri : mesh.objects) world.add(tri);   // loose, so the bvh can split the triangles
     }
+}
+
+// textured spheres: checker ground, marble, an image-mapped planet and a metal ball
+static void textures_scene(hittable_list& world, camera& cam) {
+    auto checker = make_shared<checker_texture>(0.8, color(0.2, 0.3, 0.1), color(0.9, 0.9, 0.9));
+    world.add(make_shared<sphere>(point3(0, -1000, 0), 1000, make_shared<lambertian>(checker)));
+
+    // built here on the main thread: the perlin tables use the scene's random numbers
+    auto marble = make_shared<noise_texture>(4);
+    world.add(make_shared<sphere>(point3(-2.2, 1, 0), 1.0, make_shared<lambertian>(marble)));
+
+    auto planet = make_shared<image_texture>("textures/planet.ppm");
+    world.add(make_shared<sphere>(point3(0, 1, 0), 1.0, make_shared<lambertian>(planet)));
+
+    world.add(make_shared<sphere>(point3(2.2, 1, 0), 1.0, make_shared<metal>(color(0.8, 0.8, 0.9), 0.05)));
+
+    cam.vfov = 25;
+    cam.lookfrom = point3(0, 2.2, 9);
+    cam.lookat = point3(0, 0.9, 0);
+    cam.defocus_angle = 0;
+}
+
+int main(int argc, char* argv[]) {
+    //camera
+    camera cam;
+    cam.aspect_ratio = 16.0 / 9.0;
+    cam.image_width = 1200;
+    cam.samples_per_pixel = 500;
+    cam.max_depth = 50;
+
+    cam.vfov = 20;
+    cam.lookfrom = point3(13, 2, 3);
+    cam.lookat = point3(0, 0, 0);
+    cam.vup = vec3(0, 1, 0);
+
+    cam.defocus_angle = 0.6;
+    cam.focus_dist = 10.0;
+
+
+    bool use_bvh = true;
+    std::string obj_path;   // optional mesh to add to the scene
+    std::string scene = "final";   // final or textures
+    int grid = 11;   // spheres sit on a grid of 2*grid by 2*grid cells
+    // optional overrides for quick test renders, e.g. ./raytracer --width 400 --spp 20
+    for (int k = 1; k + 1 < argc; k += 2) {
+        std::string flag = argv[k];
+        std::string arg = argv[k + 1];
+        int value = std::atoi(arg.c_str());
+        if (flag == "--width") cam.image_width = value;
+        else if (flag == "--spp") cam.samples_per_pixel = value;
+        else if (flag == "--depth") cam.max_depth = value;
+        else if (flag == "--threads") cam.threads = value;
+        else if (flag == "--tile") cam.tile_size = value;
+        else if (flag == "--grid") grid = value;
+        else if (flag == "--obj") obj_path = arg;
+        else if (flag == "--scene") {
+            if (arg != "final" && arg != "textures") {
+                std::cerr << "unknown scene " << arg << '\n';
+                return 1;
+            }
+            scene = arg;
+        }
+        else if (flag == "--bvh") use_bvh = value != 0;
+        else if (flag == "--schedule") {
+            if (arg == "static") cam.mode = schedule::static_rows;
+            else if (arg == "interleaved") cam.mode = schedule::interleaved;
+            else if (arg == "dynamic") cam.mode = schedule::dynamic_rows;
+            else if (arg == "tiles") cam.mode = schedule::tiles;
+            else if (arg == "pool") cam.mode = schedule::pool;
+            else {
+                std::cerr << "unknown schedule " << arg << '\n';
+                return 1;
+            }
+        }
+        else {
+            std::cerr << "unknown option " << flag << '\n';
+            return 1;
+        }
+    }
+
+    //world
+    hittable_list world;
+    if (scene == "textures") textures_scene(world, cam);
+    else final_scene(world, grid, obj_path);
 
     // sort the scene into a tree. built after the scene so the random numbers used
     // for the scene stay the same
