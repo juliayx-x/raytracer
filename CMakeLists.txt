@@ -33,3 +33,12 @@ if(ENABLE_TSAN)
     target_compile_options(raytracer PRIVATE -fsanitize=thread -g)
     target_link_options(raytracer PRIVATE -fsanitize=thread)
 endif()
+
+# unit tests: ctest, or run ./raytracer_tests directly
+enable_testing()
+file(GLOB TEST_SOURCES CONFIGURE_DEPENDS tests/*.cc)
+add_executable(raytracer_tests ${TEST_SOURCES})
+target_include_directories(raytracer_tests PRIVATE src)
+target_compile_options(raytracer_tests PRIVATE -Wall -Wextra)
+target_link_libraries(raytracer_tests PRIVATE Threads::Threads)
+add_test(NAME unit COMMAND raytracer_tests)
