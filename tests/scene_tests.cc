@@ -10,6 +10,7 @@
 #include "bvh.h"
 #include "obj_loader.h"
 #include "camera.h"
+#include "scene_loader.h"
 
 TEST(bvh_matches_list) {
     rng().seed(42);
@@ -115,4 +116,67 @@ TEST(render_identical_for_any_threads_and_schedule) {
     CHECK(render_tiny(3, schedule::dynamic_rows) == base);
     CHECK(render_tiny(4, schedule::tiles) == base);
     CHECK(render_tiny(4, schedule::pool) == base);
+}
+
+TEST(scene_file_loads) {
+    std::string p = write_temp("rt_scene.json", R"({
+        "camera": { "image_width": 123, "vfov": 40, "lookfrom": [1, 2, 3] },
+        "textures": { "c": { "type": "checker", "scale": 0.5, "even": [0, 0, 0], "odd": [1, 1, 1] } },
+        "materials": {
+            "floor": { "type": "lambertian", "texture": "c" },
+            "gold": { "type": "metal", "albedo": [0.8, 0.6, 0.2], "fuzz": 0.1 },
+            "glass": { "type": "dielectric", "ior": 1.5 }
+        },
+        "objects": [
+            { "type": "sphere", "center": [0, -100, 0], "radius": 100, "material": "floor" },
+            { "type": "sphere", "center": [0, 1, 0], "radius": 1, "material": "glass" },
+            { "type": "triangle", "a": [0, 0, 0], "b": [1, 0, 0], "c": [0, 1, 0], "material": "gold" }
+        ] })");
+    hittable_list world;
+    camera cam;
+    double default_depth = cam.max_depth;
+    CHECK(load_scene(p, world, cam));
+    CHECK(world.objects.size() == 3);
+    CHECK(cam.image_width == 123);
+    CHECK_NEAR(cam.vfov, 40, 1e-12);
+    CHECK_NEAR(cam.lookfrom.y(), 2, 1e-12);
+    CHECK_NEAR(cam.max_depth, default_depth, 1e-12);   // not in the file, so unchanged
+    std::filesystem::remove(p);
+}
+
+TEST(scene_file_mesh_adds_each_triangle) {
+    std::string obj = write_temp("rt_scene_mesh.obj", "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n");
+    std::string p = write_temp("rt_scene_mesh.json", R"({
+        "materials": { "m": { "type": "lambertian", "albedo": [1, 0, 0] } },
+        "objects": [ { "type": "mesh", "file": "rt_scene_mesh.obj", "material": "m" } ] })");   // found next to the json
+    hittable_list world;
+    camera cam;
+    CHECK(load_scene(p, world, cam));
+    CHECK(world.objects.size() == 2);
+    std::filesystem::remove(p);
+    std::filesystem::remove(obj);
+}
+
+TEST(scene_file_errors) {
+    camera cam;
+    std::string p = write_temp("rt_bad_material.json", R"({
+        "materials": { "m": { "type": "metal", "albedo": [1, 1, 1] } },
+        "objects": [ { "type": "sphere", "center": [0, 0, 0], "radius": 1, "material": "nope" } ] })");
+    hittable_list a;
+    CHECK(!load_scene(p, a, cam));
+    std::filesystem::remove(p);
+
+    p = write_temp("rt_bad_type.json", R"({
+        "materials": { "m": { "type": "plastic" } } })");
+    hittable_list b;
+    CHECK(!load_scene(p, b, cam));
+    std::filesystem::remove(p);
+
+    p = write_temp("rt_bad_syntax.json", "{ \"objects\": [ ");
+    hittable_list c;
+    CHECK(!load_scene(p, c, cam));
+
+    hittable_list d;
+    CHECK(!load_scene("/no/such/scene.json", d, cam));
+    std::filesystem::remove(p);
 }

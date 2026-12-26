@@ -6,10 +6,12 @@
 #include "hittable.h"
 #include "hittable_list.h"
 #include "material.h"
+#include "scene_loader.h"
 #include "sphere.h"
 #include "texture.h"
 
 #include <cstdlib>
+#include <optional>
 #include <string>
 
 // the book's final scene: random spheres on a grid, three big ones, optional mesh
@@ -97,22 +99,26 @@ int main(int argc, char* argv[]) {
 
     bool use_bvh = true;
     std::string obj_path;   // optional mesh to add to the scene
-    std::string scene = "final";   // final or textures
+    std::string scene = "final";   // final, textures or a path to a .json scene file
+    // command line overrides, applied after the scene is set up so a scene file's camera
+    // can't undo them and the argument order doesn't matter
+    std::optional<int> width, spp, depth, threads, tile;
     int grid = 11;   // spheres sit on a grid of 2*grid by 2*grid cells
     // optional overrides for quick test renders, e.g. ./raytracer --width 400 --spp 20
     for (int k = 1; k + 1 < argc; k += 2) {
         std::string flag = argv[k];
         std::string arg = argv[k + 1];
         int value = std::atoi(arg.c_str());
-        if (flag == "--width") cam.image_width = value;
-        else if (flag == "--spp") cam.samples_per_pixel = value;
-        else if (flag == "--depth") cam.max_depth = value;
-        else if (flag == "--threads") cam.threads = value;
-        else if (flag == "--tile") cam.tile_size = value;
+        if (flag == "--width") width = value;
+        else if (flag == "--spp") spp = value;
+        else if (flag == "--depth") depth = value;
+        else if (flag == "--threads") threads = value;
+        else if (flag == "--tile") tile = value;
         else if (flag == "--grid") grid = value;
         else if (flag == "--obj") obj_path = arg;
         else if (flag == "--scene") {
-            if (arg != "final" && arg != "textures") {
+            bool is_file = arg.size() > 5 && arg.compare(arg.size() - 5, 5, ".json") == 0;
+            if (arg != "final" && arg != "textures" && !is_file) {
                 std::cerr << "unknown scene " << arg << '\n';
                 return 1;
             }
@@ -139,7 +145,16 @@ int main(int argc, char* argv[]) {
     //world
     hittable_list world;
     if (scene == "textures") textures_scene(world, cam);
+    else if (scene.size() > 5 && scene.compare(scene.size() - 5, 5, ".json") == 0) {
+        if (!load_scene(scene, world, cam)) return 1;
+    }
     else final_scene(world, grid, obj_path);
+
+    if (width) cam.image_width = *width;
+    if (spp) cam.samples_per_pixel = *spp;
+    if (depth) cam.max_depth = *depth;
+    if (threads) cam.threads = *threads;
+    if (tile) cam.tile_size = *tile;
 
     // sort the scene into a tree. built after the scene so the random numbers used
     // for the scene stay the same

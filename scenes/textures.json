@@ -1,0 +1,23 @@
+{
+  "camera": { "vfov": 25, "lookfrom": [0, 2.2, 9], "lookat": [0, 0.9, 0], "defocus_angle": 0 },
+
+  "textures": {
+    "checker": { "type": "checker", "scale": 0.8, "even": [0.2, 0.3, 0.1], "odd": [0.9, 0.9, 0.9] },
+    "marble":  { "type": "noise", "scale": 4 },
+    "planet":  { "type": "image", "file": "textures/planet.ppm" }
+  },
+
+  "materials": {
+    "ground": { "type": "lambertian", "texture": "checker" },
+    "marble": { "type": "lambertian", "texture": "marble" },
+    "planet": { "type": "lambertian", "texture": "planet" },
+    "steel":  { "type": "metal", "albedo": [0.8, 0.8, 0.9], "fuzz": 0.05 }
+  },
+
+  "objects": [
+    { "type": "sphere", "center": [0, -1000, 0], "radius": 1000, "material": "ground" },
+    { "type": "sphere", "center": [-2.2, 1, 0], "radius": 1, "material": "marble" },
+    { "type": "sphere", "center": [0, 1, 0], "radius": 1, "material": "planet" },
+    { "type": "sphere", "center": [2.2, 1, 0], "radius": 1, "material": "steel" }
+  ]
+}

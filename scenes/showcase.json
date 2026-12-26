@@ -1,0 +1,48 @@
+{
+  "camera": {
+    "aspect_ratio": 1.7777777777777777,
+    "image_width": 1200,
+    "samples_per_pixel": 300,
+    "max_depth": 50,
+    "vfov": 30,
+    "lookfrom": [3.5, 3, 13],
+    "lookat": [0, 0.8, 0.5],
+    "vup": [0, 1, 0],
+    "defocus_angle": 0.3,
+    "focus_dist": 13
+  },
+
+  "textures": {
+    "checker": { "type": "checker", "scale": 0.7, "even": [0.15, 0.25, 0.1], "odd": [0.88, 0.88, 0.85] },
+    "marble":  { "type": "noise", "scale": 4 },
+    "planet":  { "type": "image", "file": "textures/planet.ppm" }
+  },
+
+  "materials": {
+    "ground": { "type": "lambertian", "texture": "checker" },
+    "marble": { "type": "lambertian", "texture": "marble" },
+    "planet": { "type": "lambertian", "texture": "planet" },
+    "red":    { "type": "lambertian", "albedo": [0.7, 0.1, 0.1] },
+    "blue":   { "type": "lambertian", "albedo": [0.15, 0.25, 0.75] },
+    "gold":   { "type": "metal", "albedo": [0.8, 0.6, 0.2], "fuzz": 0.05 },
+    "mirror": { "type": "metal", "albedo": [0.9, 0.9, 0.95], "fuzz": 0 },
+    "glass":  { "type": "dielectric", "ior": 1.5 }
+  },
+
+  "objects": [
+    { "type": "sphere", "center": [0, -1000, 0], "radius": 1000, "material": "ground" },
+
+    { "type": "sphere", "center": [-3.4, 1, -0.5], "radius": 1, "material": "marble" },
+    { "type": "sphere", "center": [-1.1, 1, 0.6], "radius": 1, "material": "glass" },
+    { "type": "sphere", "center": [-1.1, 1, 0.6], "radius": -0.85, "material": "glass" },
+    { "type": "sphere", "center": [1.2, 1, -0.8], "radius": 1, "material": "planet" },
+    { "type": "sphere", "center": [3.4, 1, 0.9], "radius": 1, "material": "mirror" },
+    { "type": "sphere", "center": [-0.3, 0.3, 2.6], "radius": 0.3, "material": "red" },
+    { "type": "sphere", "center": [0.6, 0.3, 3.2], "radius": 0.3, "material": "blue" },
+
+    { "type": "mesh", "file": "models/torus.obj", "scale": 0.7, "offset": [1.3, 0.28, 2.6], "material": "gold" },
+
+    { "type": "triangle", "a": [-7, 0, -4], "b": [7, 0, -4], "c": [0, 7, -4], "material": "mirror" },
+    { "type": "triangle", "a": [-5.2, 0, 2.4], "b": [-3.2, 0, 3.4], "c": [-4.3, 1.6, 2.9], "material": "red" }
+  ]
+}
