@@ -146,6 +146,7 @@ int main(int argc, char* argv[]) {
     // command line overrides, applied after the scene is set up so a scene file's camera
     // can't undo them and the argument order doesn't matter
     std::optional<int> width, spp, depth, threads, tile;
+    bool sample_lights = true;   // aim rays at the lamps in scenes that have some
     int grid = 11;   // spheres sit on a grid of 2*grid by 2*grid cells
     // optional overrides for quick test renders, e.g. ./raytracer --width 400 --spp 20
     for (int k = 1; k + 1 < argc; k += 2) {
@@ -167,6 +168,7 @@ int main(int argc, char* argv[]) {
             }
             scene = arg;
         }
+        else if (flag == "--sample-lights") sample_lights = value != 0;
         else if (flag == "--bvh") use_bvh = value != 0;
         else if (flag == "--schedule") {
             if (arg == "static") cam.mode = schedule::static_rows;
@@ -195,6 +197,8 @@ int main(int argc, char* argv[]) {
     }
     else final_scene(world, grid, obj_path);
 
+    if (sample_lights && !lights.objects.empty())
+        cam.lights = make_shared<hittable_list>(lights);
     if (width) cam.image_width = *width;
     if (spp) cam.samples_per_pixel = *spp;
     if (depth) cam.max_depth = *depth;

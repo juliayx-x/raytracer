@@ -2,7 +2,19 @@
 #define MATERIAL_H
 
 #include "hittable.h"
+#include "pdf.h"
 #include "texture.h"
+
+// what a material decides on a hit, for the importance sampled renderer.
+// a matte surface hands over a pdf (where it likes to send rays) and the renderer
+// picks the direction. a mirror or glass has exactly one direction, so it skips the
+// pdf and gives the ray directly
+struct scatter_record {
+    color attenuation;
+    shared_ptr<pdf> pdf_ptr;
+    bool skip_pdf = false;
+    ray skip_pdf_ray;
+};
 
 // what happens to a ray after it hits a surface.
 // scatter() returns false if the ray is absorbed, otherwise fills in the
@@ -14,6 +26,18 @@ public:
     virtual bool scatter(const ray& /*r_in*/, const hit_record& /*rec*/,
                          color& /*attenuation*/, ray& /*scattered*/) const {
         return false;
+    }
+
+    // same question for the importance sampled renderer (needs a camera with lights)
+    virtual bool scatter(const ray& /*r_in*/, const hit_record& /*rec*/, scatter_record& /*srec*/) const {
+        return false;
+    }
+
+    // density the material itself would pick this scattered direction with.
+    // the renderer divides it by the density it really used. 0 for specular
+    virtual double scattering_pdf(const ray& /*r_in*/, const hit_record& /*rec*/,
+                                  const ray& /*scattered*/) const {
+        return 0;
     }
 
     // light given off by the surface itself. most things glow with nothing
@@ -42,6 +66,19 @@ public:
         return true;
     }
 
+    bool scatter(const ray& /*r_in*/, const hit_record& rec, scatter_record& srec) const override {
+        srec.attenuation = tex_->value(rec.u, rec.v, rec.p);
+        srec.pdf_ptr = make_shared<cosine_pdf>(rec.normal);
+        srec.skip_pdf = false;
+        return true;
+    }
+
+    // lambert's law: brightness falls off with the cosine to the normal, /pi so it integrates to 1
+    double scattering_pdf(const ray& /*r_in*/, const hit_record& rec, const ray& scattered) const override {
+        double cosine = dot(rec.normal, unit_vector(scattered.direction()));
+        return cosine < 0 ? 0 : cosine / pi;
+    }
+
 private:
     shared_ptr<texture> tex_;  // fraction of each colour that gets reflected, per point
 };
@@ -62,6 +99,15 @@ public:
 
         // the nudge can push the ray into the surface: treat that as absorbed
         return dot(scattered.direction(), rec.normal) > 0;
+    }
+
+    bool scatter(const ray& r_in, const hit_record& rec, scatter_record& srec) const override {
+        ray scattered;
+        if (!scatter(r_in, rec, srec.attenuation, scattered)) return false;
+        srec.pdf_ptr = nullptr;
+        srec.skip_pdf = true;
+        srec.skip_pdf_ray = scattered;
+        return true;
     }
 
 private:
@@ -99,6 +145,15 @@ public:
             dir = refract(unit_dir, rec.normal, ratio);
 
         scattered = ray(rec.p, dir);
+        return true;
+    }
+
+    bool scatter(const ray& r_in, const hit_record& rec, scatter_record& srec) const override {
+        ray scattered;
+        scatter(r_in, rec, srec.attenuation, scattered);
+        srec.pdf_ptr = nullptr;
+        srec.skip_pdf = true;
+        srec.skip_pdf_ray = scattered;
         return true;
     }
 

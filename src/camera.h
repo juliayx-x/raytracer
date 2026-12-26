@@ -31,6 +31,10 @@ public:
     // its own lamps wants black
     std::optional<color> background;
 
+    // shapes to aim extra rays at (the lamps). null = plain path tracing: every bounce
+    // goes in a random direction and only finds a small lamp by luck
+    shared_ptr<hittable> lights;
+
     double defocus_angle = 0;   // how wide the cone of rays through each pixel is (0 = pinhole, no blur)
     double focus_dist = 10;     // distance to the plane that's perfectly sharp
 
@@ -221,7 +225,15 @@ private:
         color pixel_color(0, 0, 0);
         for (int s = 0; s < samples_per_pixel; ++s) {
             ray r = get_ray(i, j);
-            pixel_color += ray_color(r, max_depth, world);
+            if (lights) {
+                color c = ray_color_lit(r, max_depth, world);
+                // a sample can be nan/inf when a pdf comes out 0 or tiny: drop it
+                // instead of letting one bad sample turn the whole pixel black or white
+                if (std::isfinite(c.x()) && std::isfinite(c.y()) && std::isfinite(c.z()))
+                    pixel_color += c;
+            } else {
+                pixel_color += ray_color(r, max_depth, world);
+            }
         }
         return pixel_samples_scale_ * pixel_color;
     }
@@ -266,6 +278,11 @@ private:
             return emission;   // absorbed
         }
 
+        return miss_color(r);
+    }
+
+    // what a ray that hit nothing sees
+    color miss_color(const ray& r) const {
         if (background)
             return *background;
 
@@ -273,6 +290,40 @@ private:
         vec3 dir = unit_vector(r.direction());
         double a = 0.5 * (dir.y() + 1.0);   // y is in [-1,1], squash to [0,1]
         return (1.0 - a) * color(1.0, 1.0, 1.0) + a * color(0.5, 0.7, 1.0);
+    }
+
+    // importance sampled version: half the bounces aim at a lamp, half follow the
+    // material. each sample is weighted by (what the material wants) / (what we did),
+    // so the average is still right, just much less noisy
+    color ray_color_lit(const ray& r, int depth, const hittable& world) const {
+        if (depth <= 0)
+            return color(0, 0, 0);
+
+        hit_record rec;
+        if (!world.hit(r, interval(0.001, infinity), rec))
+            return miss_color(r);
+
+        color emission = rec.mat->emitted(r, rec, rec.u, rec.v, rec.p);
+
+        scatter_record srec;
+        if (!rec.mat->scatter(r, rec, srec))
+            return emission;
+
+        // mirror and glass: one possible direction, nothing to sample
+        if (srec.skip_pdf)
+            return emission + srec.attenuation * ray_color_lit(srec.skip_pdf_ray, depth - 1, world);
+
+        auto light_pdf = make_shared<hittable_pdf>(*lights, rec.p);
+        mixture_pdf mixed(light_pdf, srec.pdf_ptr);
+
+        ray scattered(rec.p, mixed.generate());
+        double pdf_value = mixed.value(scattered.direction());
+        if (pdf_value <= 0)
+            return emission;
+
+        double scattering_pdf = rec.mat->scattering_pdf(r, rec, scattered);
+        color sample = ray_color_lit(scattered, depth - 1, world);
+        return emission + (srec.attenuation * scattering_pdf / pdf_value) * sample;
     }
 };
 

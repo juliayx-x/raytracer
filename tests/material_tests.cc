@@ -158,3 +158,35 @@ TEST(diffuse_light_only_from_front) {
     ray out;
     CHECK(!lamp.scatter(r, front, att, out));
 }
+
+TEST(lambertian_scatter_record_uses_cosine_pdf) {
+    hit_record rec = flat_hit(true);
+    ray r(point3(0, 1, 0), vec3(0, -1, 0));
+    lambertian m(color(0.2, 0.4, 0.6));
+    scatter_record srec;
+    CHECK(m.scatter(r, rec, srec));
+    CHECK(!srec.skip_pdf);
+    CHECK(srec.pdf_ptr != nullptr);
+    CHECK_NEAR(srec.attenuation.y(), 0.4, 1e-12);
+    // straight along the normal: cos = 1
+    CHECK_NEAR(srec.pdf_ptr->value(vec3(0, 1, 0)), 1 / pi, 1e-9);
+    CHECK_NEAR(m.scattering_pdf(r, rec, ray(rec.p, vec3(0, 2, 0))), 1 / pi, 1e-9);
+    CHECK_NEAR(m.scattering_pdf(r, rec, ray(rec.p, vec3(0, -1, 0))), 0, 1e-12);   // into the surface
+}
+
+TEST(metal_and_glass_skip_the_pdf) {
+    rng().seed(5);
+    hit_record rec = flat_hit(true);
+    ray r(point3(-1, 1, 0), vec3(1, -1, 0));
+    scatter_record srec;
+    CHECK(metal(color(1, 1, 1), 0).scatter(r, rec, srec));
+    CHECK(srec.skip_pdf);
+    CHECK(srec.pdf_ptr == nullptr);
+    // perfect mirror: goes up and to the right
+    CHECK_NEAR(unit_vector(srec.skip_pdf_ray.direction()).y(), std::sqrt(0.5), 1e-9);
+
+    scatter_record g;
+    CHECK(dielectric(1.5).scatter(r, rec, g));
+    CHECK(g.skip_pdf);
+    CHECK_NEAR(g.attenuation.x(), 1, 1e-12);
+}

@@ -11,6 +11,7 @@
 #include "obj_loader.h"
 #include "camera.h"
 #include "scene_loader.h"
+#include "quad.h"
 
 TEST(bvh_matches_list) {
     rng().seed(42);
@@ -204,4 +205,48 @@ TEST(background_replaces_sky) {
     std::string black = empty_scene_pixel(color(0, 0, 0));
     CHECK(black.substr(0, 6) == "0 0 0\n");
     CHECK(sky.substr(0, 6) != "0 0 0\n");   // the gradient is never pure black
+}
+
+// white floor lit only by a lamp overhead. returns the mean of every channel byte
+static double lit_floor_mean(bool sample_lights, int spp) {
+    auto white = make_shared<lambertian>(color(0.7, 0.7, 0.7));
+    auto lamp = make_shared<diffuse_light>(color(8, 8, 8));
+    hittable_list world;
+    world.add(make_shared<quad>(point3(-5, 0, -5), vec3(10, 0, 0), vec3(0, 0, 10), white));
+    auto light = make_shared<quad>(point3(1, 3, 1), vec3(-2, 0, 0), vec3(0, 0, -2), lamp);   // faces down
+    world.add(light);
+
+    camera cam;
+    cam.image_width = 4;
+    cam.samples_per_pixel = spp;
+    cam.max_depth = 3;
+    cam.threads = 1;
+    cam.vfov = 10;
+    cam.lookfrom = point3(0, 2, 8);
+    cam.lookat = point3(0, 0, 0);
+    cam.background = color(0, 0, 0);
+    if (sample_lights) cam.lights = make_shared<hittable_list>(light);
+
+    std::ostringstream out, log;
+    std::streambuf* old_out = std::cout.rdbuf(out.rdbuf());
+    std::streambuf* old_log = std::clog.rdbuf(log.rdbuf());
+    cam.render(world);
+    std::cout.rdbuf(old_out);
+    std::clog.rdbuf(old_log);
+
+    std::istringstream in(out.str());
+    std::string magic;
+    int w, h, maxval;
+    in >> magic >> w >> h >> maxval;
+    double sum = 0;
+    for (int i = 0; i < w * h * 3; i++) { int v; in >> v; sum += v; }
+    return sum / (w * h * 3);
+}
+
+TEST(light_sampling_agrees_with_plain_path_tracing) {
+    // same expected image, much less noise: the means must land close together
+    double plain = lit_floor_mean(false, 6000);
+    double lit = lit_floor_mean(true, 6000);
+    CHECK(lit > 20);   // the floor is actually lit
+    CHECK_NEAR(plain, lit, 6);
 }
