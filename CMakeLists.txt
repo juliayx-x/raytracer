@@ -21,6 +21,7 @@ add_executable(raytracer src/main.cc
         src/hittable_list.h
         src/bvh.h
         src/json.h
+        src/scene_loader.h
         src/camera.h
         src/material.h
         src/thread_pool.h)
