@@ -31,6 +31,23 @@ add_executable(raytracer src/main.cc
         src/thread_pool.h)
 target_compile_options(raytracer PRIVATE -Wall -Wextra)
 
+# tune for this machine's cpu. off by default: the binary may not run on other cpus.
+# no -ffast-math on purpose, it breaks the nan checks and the byte-identical renders
+option(NATIVE_CPU "Compile for the host cpu (-mcpu=native / -march=native)" OFF)
+if(NATIVE_CPU)
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "arm|aarch64|ARM64")
+        target_compile_options(raytracer PRIVATE -mcpu=native)
+    else()
+        target_compile_options(raytracer PRIVATE -march=native)
+    endif()
+endif()
+
+# SIMD=OFF builds the box test with the scalar fallback, for comparing against the vector one
+option(SIMD "Use vector extensions for the bvh box test" ON)
+if(NOT SIMD)
+    target_compile_definitions(raytracer PRIVATE RT_NO_SIMD)
+endif()
+
 find_package(Threads REQUIRED)
 target_link_libraries(raytracer PRIVATE Threads::Threads)
 
