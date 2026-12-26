@@ -161,13 +161,32 @@ Light sampling at 16 spp is already less noisy than uniform at 256 (17.3 vs 20.0
 
 ![Cornell box](renders/22-cornell.png)
 
+## SIMD
+
+Profile first: `sample` on the final scene (400 wide, 50 spp, 1 thread, RelWithDebInfo) put 52% of the render thread's time in `aabb::hit`, 13% in `bvh_node::hit` (the traversal around it), 7% in `random_double`, 6% in `sphere::hit` and 6% in `atan2`/`acos` (sphere uv). The BVH box test dominates, so that is what got vectorized.
+
+`simd_box` (in `src/aabb.h`) is the same slab test with the three axes done at once: min and max corners and the ray origin and inverse direction are loaded as 4-lane `double` vectors, both slab distances are computed as vector ops, a per-lane select puts the nearer plane first, and a short horizontal step takes the latest entry and earliest exit. The fourth lane is padding that can't narrow the range. The ray now stores `1/direction` (computed once per ray instead of once per box test), and each `bvh_node` keeps a packed `simd_box` copy of its box; `aabb::hit` stays as the scalar reference.
+
+It uses `__attribute__((vector_size(32)))` instead of intrinsics: Apple clang turns it into NEON here and the same source becomes SSE/AVX on x86 with clang or gcc, where `<arm_neon.h>` or `<immintrin.h>` code would need one version per CPU. Without clang or gcc (or with `-DRT_NO_SIMD`, `cmake -DSIMD=OFF`) it falls back to a scalar loop. The selects mirror the scalar `if` chain, so NaN (a ray lying exactly in a slab plane gives 0 times infinity) is skipped the same way and the images are byte-identical to before: default scene, `--scene textures`, `scenes/showcase.json` and cornell (also with `--sample-lights`) all pass `cmp`.
+
+Median of 5 (`scripts/bench_simd.sh`; `native` is `-DNATIVE_CPU=ON`, i.e. `-mcpu=native` on ARM or `-march=native` on x86; the scalar rows already use the precomputed inverse direction):
+
+| | Final 1 thread | Final 10 threads | Cornell 10 threads |
+|---|---|---|---|
+| scalar | 4.53 s | 0.908 s | 1.22 s |
+| scalar + native | 4.48 s | 0.930 s | 1.20 s |
+| SIMD | 3.46 s | 0.749 s | 1.12 s |
+| SIMD + native | 3.44 s | 0.752 s | 1.14 s |
+
+SIMD is about 24% faster on one thread, 17% on ten, and 8% on the cornell box (few boxes in that scene, and the time goes to shading). `-mcpu=native` does nothing: NEON is already in the baseline arm64 target, so there is nothing new for the compiler to use. Fast-math, tried once on the SIMD build, gave 3.40 s on one thread, within noise, with identical images, so it stays off. Run-to-run noise on this machine is a few percent, so differences under about 3% mean nothing. A 4-wide double vector is two NEON registers, so the gain is mostly fewer branches and loads rather than wide arithmetic; on AVX it would be one register.
+
 ## Tests
 
 ```bash
 cmake --build build && ctest --test-dir build
 ```
 
-91 tests in `tests/` (about 0.5 s): vec3 math, interval, ray, sphere and triangle hits (normals, uv, grazing, inside, `ray_t` limits), aabb slabs, reflect/refract/glass total internal reflection, lambertian scatter, textures (checker, image, perlin, missing file), BVH against the plain list on 200 random spheres and 1000 rays, the OBJ loader (quads, `i/t/n` and `i//n` tokens, negative indices, bad files), a tiny render that must be pixel-identical for 1 or 4 threads on every schedule, the JSON parser (scalars, escapes, exponents, malformed input) the scene loader, quads and boxes, instances, and the pdf classes (cosine pdf integrates to 1, quad and sphere densities, light sampling against plain path tracing).
+95 tests in `tests/` (about 0.5 s): vec3 math, interval, ray, sphere and triangle hits (normals, uv, grazing, inside, `ray_t` limits), aabb slabs (and the SIMD box test against the scalar one on 20000 random and axis-parallel rays), reflect/refract/glass total internal reflection, lambertian scatter, textures (checker, image, perlin, missing file), BVH against the plain list on 200 random spheres and 1000 rays, the OBJ loader (quads, `i/t/n` and `i//n` tokens, negative indices, bad files), a tiny render that must be pixel-identical for 1 or 4 threads on every schedule, the JSON parser (scalars, escapes, exponents, malformed input) the scene loader, quads and boxes, instances, and the pdf classes (cosine pdf integrates to 1, quad and sphere densities, light sampling against plain path tracing).
 
 The harness is `tests/test.h` (about 60 lines: a `TEST` macro that registers into a list, `CHECK` and `CHECK_NEAR` that report file:line and keep going) instead of Catch2 or GoogleTest, so there is nothing to download and the project still builds from a bare compiler and CMake.
 
@@ -185,3 +204,4 @@ The harness is `tests/test.h` (about 60 lines: a `TEST` macro that registers int
 - [x] Unit tests
 - [x] JSON scene files
 - [x] Lights + importance sampling
+- [x] SIMD

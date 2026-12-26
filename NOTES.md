@@ -123,3 +123,15 @@
 - existing scenes (default, textures, showcase.json, textures.json, --obj torus) are byte-identical to the build before this milestone (cmp at 400 wide, 20 spp).
 - measured on the cornell box at 300x300, rmse vs 8192 spp light sampled reference (166 s): uniform 65.0 / 41.5 / 20.0 at 16 / 64 / 256 spp, light sampling 17.3 / 9.2 / 4.7. light sampling is also about 1.8x faster per sample since rays that hit the lamp end the path.
 - the uniform images have a lower mean byte value (56.1 vs 59.4 for the reference at 256 spp): sqrt gamma of a noisy linear average is lower, not a bias in the integrator (the unit test compares the two renderers on a small lamp scene).
+
+## Milestone 13: simd
+- profile (sample, final 400x225 50 spp, 1 thread, worker thread only): aabb::hit 52%, bvh_node::hit 13%, random_double 7%, sphere::hit 6%, atan2+acos 6%, lambertian::scatter 4%. so the box test is the thing to vectorize.
+- simd_box: 4-lane double vector (vector_size(32), not ext_vector_type, so gcc works too) holding lo/hi corners; origin and inverse direction loaded per call. 4th lane is -inf/+inf padding. selects `(t0 < t1) ? t0 : t1` copy the scalar if-chain, so nan from 0*inf is skipped the same way. final horizontal step is a 3 iteration loop.
+- ray now stores 1/dir (computed in the constructor). aabb::hit uses it too, so the scalar reference and the vector version see the same input. bvh_node keeps a packed simd_box next to bbox.
+- early return per axis in the scalar loop is not needed in the vector version: tmin only grows and tmax only shrinks, so checking once at the end gives the same answer.
+- cmp byte-identical vs the pre-simd binary: final, textures, showcase.json, cornell, cornell --sample-lights. also identical with SIMD=OFF.
+- numbers (median of 5): scalar 4.53 / 0.908 / 1.22 s (final 1t, final 10t, cornell 10t), simd 3.46 / 0.749 / 1.12. about 24% / 17% / 8% faster. precomputing 1/dir alone gave almost nothing (pre-simd binary 4.60 s on 1 thread).
+- surprise: -mcpu=native is useless, neon is already baseline on arm64. simd+native = simd. fast-math gave no speedup beyond noise and identical images here, left off anyway.
+- surprise: my first scalar_native number looked fast (3.44 s) because the build dir did not actually get the option, caught by reading flags.make. bench_simd.sh builds each config fresh.
+- 95 tests (4 new: simd box vs a copy of the old loop on random rays, axis-parallel rays, and integer rays that sit exactly on slab planes; all need >1000 hits and >1000 misses so they can't pass on a one-sided set).
+
