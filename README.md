@@ -17,7 +17,7 @@ cmake --build build
 
 The image is written to stdout as PPM; progress and render time go to stderr.
 
-Options: `--width N`, `--spp N`, `--depth N`, `--threads N` (0 = one per core), `--schedule static|interleaved|dynamic|tiles|pool`, `--tile N`, `--bvh 0|1` (default 1), `--obj path` (add an OBJ mesh to the scene), `--scene final|textures` (default final), `--grid N` (sphere grid is 2N by 2N cells, default 11).
+Options: `--width N`, `--spp N`, `--depth N`, `--threads N` (0 = one per core), `--schedule static|interleaved|dynamic|tiles|pool`, `--tile N`, `--bvh 0|1` (default 1), `--obj path` (add an OBJ mesh to the scene), `--scene final|textures|file.json` (default final; see Scene files), `--grid N` (sphere grid is 2N by 2N cells, default 11).
 
 ## Multithreading
 
@@ -100,13 +100,44 @@ There is no stb_image: downloading a library for one file format was not worth i
 
 600 wide, 100 spp, 10 threads, BVH: 2.56 s. Without `--scene` the image is byte-identical to before (also with `--obj`).
 
+## Scene files
+
+`--scene path.json` loads the camera, textures, materials and objects from a JSON file. `--width`, `--spp` and the other options still apply on top of the file, in any argument order.
+
+```json
+{ "camera":    { "aspect_ratio": 1.7777, "image_width": 400, "samples_per_pixel": 100, "max_depth": 50, "vfov": 20,
+                 "lookfrom": [13,2,3], "lookat": [0,0,0], "vup": [0,1,0], "defocus_angle": 0.6, "focus_dist": 10 },
+  "textures":  { "checker": { "type": "checker", "scale": 0.32, "even": [0.2,0.3,0.1], "odd": [0.9,0.9,0.9] },
+                 "marble":  { "type": "noise", "scale": 4 },
+                 "planet":  { "type": "image", "file": "textures/planet.ppm" } },
+  "materials": { "ground": { "type": "lambertian", "texture": "checker" },
+                 "red":    { "type": "lambertian", "albedo": [0.7,0.1,0.1] },
+                 "gold":   { "type": "metal", "albedo": [0.8,0.6,0.2], "fuzz": 0.05 },
+                 "glass":  { "type": "dielectric", "ior": 1.5 } },
+  "objects":   [ { "type": "sphere", "center": [0,-1000,0], "radius": 1000, "material": "ground" },
+                 { "type": "triangle", "a": [0,0,0], "b": [1,0,0], "c": [0,1,0], "material": "red" },
+                 { "type": "mesh", "file": "models/torus.obj", "scale": 0.6, "offset": [2,0.6,2.5], "material": "gold" } ] }
+```
+
+Every camera field is optional (the defaults stay if it is missing). Materials and textures are referenced by name; an unknown name or type prints a message and exits. Mesh triangles are added to the world one by one so the BVH can split them. Files are looked up next to the JSON file first, then in the working directory. Textures are built in file order, before the objects, because the noise texture draws random numbers.
+
+```bash
+./build/raytracer --scene scenes/showcase.json --width 600 --spp 100 > showcase.ppm
+```
+
+![Showcase](renders/21-showcase.png)
+
+`scenes/textures.json` reproduces `--scene textures` exactly (byte-identical output). `scenes/showcase.json` has every material, a texture of each kind, the torus, and two triangles (one is a mirror backdrop); 600 wide, 100 spp, 10 threads: 2.8 s.
+
+The parser (`src/json.h`, 261 lines) is written by hand instead of using nlohmann/json: it is one recursive-descent class, there is nothing to download, and the project still builds from a compiler and CMake. Errors report the line and column.
+
 ## Tests
 
 ```bash
 cmake --build build && ctest --test-dir build
 ```
 
-44 tests in `tests/` (about 0.3 s): vec3 math, interval, ray, sphere and triangle hits (normals, uv, grazing, inside, `ray_t` limits), aabb slabs, reflect/refract/glass total internal reflection, lambertian scatter, textures (checker, image, perlin, missing file), BVH against the plain list on 200 random spheres and 1000 rays, the OBJ loader (quads, `i/t/n` and `i//n` tokens, negative indices, bad files), and a tiny render that must be pixel-identical for 1 or 4 threads on every schedule.
+57 tests in `tests/` (about 0.3 s): vec3 math, interval, ray, sphere and triangle hits (normals, uv, grazing, inside, `ray_t` limits), aabb slabs, reflect/refract/glass total internal reflection, lambertian scatter, textures (checker, image, perlin, missing file), BVH against the plain list on 200 random spheres and 1000 rays, the OBJ loader (quads, `i/t/n` and `i//n` tokens, negative indices, bad files), a tiny render that must be pixel-identical for 1 or 4 threads on every schedule, the JSON parser (scalars, escapes, exponents, malformed input) and the scene loader.
 
 The harness is `tests/test.h` (about 60 lines: a `TEST` macro that registers into a list, `CHECK` and `CHECK_NEAR` that report file:line and keep going) instead of Catch2 or GoogleTest, so there is nothing to download and the project still builds from a bare compiler and CMake.
 
@@ -122,3 +153,4 @@ The harness is `tests/test.h` (about 60 lines: a `TEST` macro that registers int
 - [x] Triangle meshes + OBJ
 - [x] Textures
 - [x] Unit tests
+- [x] JSON scene files

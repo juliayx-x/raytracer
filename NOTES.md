@@ -96,3 +96,15 @@
 - bvh vs list: exact equality of t on 1000 rays against 200 spheres, as expected since the closest hit doesn't depend on order. my first scene was too sparse (under 100 rays hit anything), so the test would have proved little; shrank the region.
 - the checker and image tests rely on floor and clamp behaviour, so negative coordinates and u=1 / v=0 are checked on purpose.
 - no bugs found in src/.
+
+## Milestone 11: scene files
+- no nlohmann/json (no downloads). src/json.h is a recursive-descent parser: json value is a tagged struct (type, bool, double, string, items, members). objects are a vector of key/value pairs, not a map, so keys stay in file order.
+- errors throw runtime_error with line and column (computed from the position when it fails, so the happy path doesn't count lines). handles escapes incl. \uXXXX (written out as utf-8, surrogate pairs not combined), exponents, nesting, trailing garbage.
+- scene_loader.h reads camera (all fields optional), named textures, named materials, then objects (sphere, triangle, mesh). any bad name, type or file prints the reason and load_scene returns false; main exits 1.
+- textures are built in file order before the objects: the noise texture draws random numbers, so the rng sequence matches the hardcoded textures scene.
+- mesh triangles are added one at a time, same reason as before (a nested list is one bvh leaf).
+- file paths: next to the json file first, then the working directory. scenes/textures.json says textures/planet.ppm and finds it through the fallback.
+- main.cc: the cli values (--width, --spp, --depth, --threads, --tile) now go into optionals and are applied after the scene is loaded, so a scene's camera can't override them and the argument order doesn't matter.
+- checks: --scene scenes/textures.json is byte-identical to --scene textures (400 wide, 20 spp), also with the flags in the other order. default scene and --obj render are byte-identical to the build before this milestone.
+- scenes/showcase.json first render had the camera too close and cropped the mirror sphere and a triangle; pulled back and raised the vfov. 600 wide, 100 spp: 2.8 s.
+- 57 tests now (json parser, loader, mesh paths, bad material/type/syntax/missing file).
