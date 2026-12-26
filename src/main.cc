@@ -5,7 +5,9 @@
 #include "camera.h"
 #include "hittable.h"
 #include "hittable_list.h"
+#include "instance.h"
 #include "material.h"
+#include "quad.h"
 #include "scene_loader.h"
 #include "sphere.h"
 #include "texture.h"
@@ -80,6 +82,47 @@ static void textures_scene(hittable_list& world, camera& cam) {
     cam.defocus_angle = 0;
 }
 
+// the classic cornell box: a 555 unit room, red wall on the left and green on the
+// right (seen from the camera), a lamp in the ceiling and two white boxes.
+// lights gets the shapes worth sampling directly
+static void cornell_scene(hittable_list& world, hittable_list& lights, camera& cam) {
+    auto red   = make_shared<lambertian>(color(.65, .05, .05));
+    auto white = make_shared<lambertian>(color(.73, .73, .73));
+    auto green = make_shared<lambertian>(color(.12, .45, .15));
+    auto lamp  = make_shared<diffuse_light>(color(15, 15, 15));
+
+    world.add(make_shared<quad>(point3(555, 0, 0), vec3(0, 555, 0), vec3(0, 0, 555), red));
+    world.add(make_shared<quad>(point3(0, 0, 0), vec3(0, 555, 0), vec3(0, 0, 555), green));
+    // u x v points down, so the lamp shines into the room
+    auto light = make_shared<quad>(point3(343, 554, 332), vec3(-130, 0, 0), vec3(0, 0, -105), lamp);
+    world.add(light);
+    lights.add(light);
+    world.add(make_shared<quad>(point3(0, 0, 0), vec3(555, 0, 0), vec3(0, 0, 555), white));
+    world.add(make_shared<quad>(point3(555, 555, 555), vec3(-555, 0, 0), vec3(0, 0, -555), white));
+    world.add(make_shared<quad>(point3(0, 0, 555), vec3(555, 0, 0), vec3(0, 555, 0), white));
+
+    shared_ptr<hittable> tall = box(point3(0, 0, 0), point3(165, 330, 165), white);
+    tall = make_shared<rotate_y>(tall, 15);
+    tall = make_shared<translate>(tall, vec3(265, 0, 295));
+    world.add(tall);
+
+    shared_ptr<hittable> small = box(point3(0, 0, 0), point3(165, 165, 165), white);
+    small = make_shared<rotate_y>(small, -18);
+    small = make_shared<translate>(small, vec3(130, 0, 65));
+    world.add(small);
+
+    cam.aspect_ratio = 1.0;
+    cam.image_width = 600;
+    cam.samples_per_pixel = 200;
+    cam.max_depth = 50;
+    cam.background = color(0, 0, 0);
+    cam.vfov = 40;
+    cam.lookfrom = point3(278, 278, -800);
+    cam.lookat = point3(278, 278, 0);
+    cam.vup = vec3(0, 1, 0);
+    cam.defocus_angle = 0;
+}
+
 int main(int argc, char* argv[]) {
     //camera
     camera cam;
@@ -99,7 +142,7 @@ int main(int argc, char* argv[]) {
 
     bool use_bvh = true;
     std::string obj_path;   // optional mesh to add to the scene
-    std::string scene = "final";   // final, textures or a path to a .json scene file
+    std::string scene = "final";   // final, textures, cornell or a path to a .json scene file
     // command line overrides, applied after the scene is set up so a scene file's camera
     // can't undo them and the argument order doesn't matter
     std::optional<int> width, spp, depth, threads, tile;
@@ -118,7 +161,7 @@ int main(int argc, char* argv[]) {
         else if (flag == "--obj") obj_path = arg;
         else if (flag == "--scene") {
             bool is_file = arg.size() > 5 && arg.compare(arg.size() - 5, 5, ".json") == 0;
-            if (arg != "final" && arg != "textures" && !is_file) {
+            if (arg != "final" && arg != "textures" && arg != "cornell" && !is_file) {
                 std::cerr << "unknown scene " << arg << '\n';
                 return 1;
             }
@@ -144,9 +187,11 @@ int main(int argc, char* argv[]) {
 
     //world
     hittable_list world;
+    hittable_list lights;   // shapes to aim extra rays at, filled by scenes with lamps
     if (scene == "textures") textures_scene(world, cam);
+    else if (scene == "cornell") cornell_scene(world, lights, cam);
     else if (scene.size() > 5 && scene.compare(scene.size() - 5, 5, ".json") == 0) {
-        if (!load_scene(scene, world, cam)) return 1;
+        if (!load_scene(scene, world, cam, &lights)) return 1;
     }
     else final_scene(world, grid, obj_path);
 

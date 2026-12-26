@@ -5,16 +5,22 @@
 //
 // {
 //   "camera":    { "aspect_ratio", "image_width", "samples_per_pixel", "max_depth", "vfov",
-//                  "lookfrom", "lookat", "vup", "defocus_angle", "focus_dist" }   all optional
+//                  "lookfrom", "lookat", "vup", "defocus_angle", "focus_dist",
+//                  "background": [r,g,b] }   all optional (no background = sky gradient)
 //   "textures":  { "name": { "type": "checker", "scale": s, "even": [r,g,b], "odd": [r,g,b] },
 //                  "name": { "type": "noise", "scale": s },
 //                  "name": { "type": "image", "file": "path.ppm" } }
 //   "materials": { "name": { "type": "lambertian", "albedo": [r,g,b] },   or "texture": "name"
 //                  "name": { "type": "metal", "albedo": [r,g,b], "fuzz": f },
-//                  "name": { "type": "dielectric", "ior": n } }
+//                  "name": { "type": "dielectric", "ior": n },
+//                  "name": { "type": "diffuse_light", "emit": [r,g,b] } }
 //   "objects":   [ { "type": "sphere", "center": [x,y,z], "radius": r, "material": "name" },
 //                  { "type": "triangle", "a": [..], "b": [..], "c": [..], "material": "name" },
-//                  { "type": "mesh", "file": "path.obj", "scale": s, "offset": [x,y,z], "material": "name" } ]
+//                  { "type": "mesh", "file": "path.obj", "scale": s, "offset": [x,y,z], "material": "name" },
+//                  { "type": "quad", "q": [..], "u": [..], "v": [..], "material": "name" },
+//                  { "type": "box", "a": [..], "b": [..], "rotate_y": degrees, "translate": [x,y,z], "material": "name" } ]
+//   "lights":    [ objects, same format as above, that the renderer should aim extra rays at.
+//                  they are not added to the scene: list a lamp in "objects" too ]
 // }
 //
 // textures are built in file order (the noise texture uses random numbers), then objects.
@@ -22,9 +28,11 @@
 
 #include "camera.h"
 #include "hittable_list.h"
+#include "instance.h"
 #include "json.h"
 #include "material.h"
 #include "obj_loader.h"
+#include "quad.h"
 #include "sphere.h"
 #include "texture.h"
 #include "triangle.h"
@@ -36,8 +44,10 @@
 
 class scene_loader {
 public:
-    scene_loader(const std::string& scene_path, hittable_list& world, camera& cam)
-        : dir_(std::filesystem::path(scene_path).parent_path()), world_(world), cam_(cam) {}
+    // lights is optional: nullptr throws the "lights" section away
+    scene_loader(const std::string& scene_path, hittable_list& world, camera& cam,
+                 hittable_list* lights = nullptr)
+        : dir_(std::filesystem::path(scene_path).parent_path()), world_(world), cam_(cam), lights_(lights) {}
 
     void load(const json& root) {
         if (!root.is_object()) throw std::runtime_error("the scene must be a json object");
@@ -47,13 +57,20 @@ public:
         if (const json* m = root.find("materials"))
             for (const auto& e : m->members) materials_[e.first] = make_material(e.first, e.second);
         if (const json* o = root.find("objects"))
-            for (size_t i = 0; i < o->size(); i++) add_object(i, (*o)[i]);
+            for (size_t i = 0; i < o->size(); i++) add_object(i, (*o)[i], world_);
+        if (const json* l = root.find("lights"))
+            for (size_t i = 0; i < l->size(); i++) {
+                hittable_list shapes;
+                add_object(i, (*l)[i], shapes);
+                if (lights_) for (const auto& s : shapes.objects) lights_->add(s);
+            }
     }
 
 private:
     std::filesystem::path dir_;
     hittable_list& world_;
     camera& cam_;
+    hittable_list* lights_;
     std::map<std::string, shared_ptr<texture>> textures_;
     std::map<std::string, shared_ptr<material>> materials_;
 
@@ -79,6 +96,7 @@ private:
         vec_into(c, "vup", cam_.vup);
         number_into(c, "defocus_angle", cam_.defocus_angle);
         number_into(c, "focus_dist", cam_.focus_dist);
+        if (const json* b = c.find("background")) cam_.background = b->as_vec3();
     }
 
     // next to the scene file if it's there, otherwise as given (relative to the working directory)
@@ -119,6 +137,8 @@ private:
         }
         if (type == "dielectric")
             return make_shared<dielectric>(m.at("ior").as_number());
+        if (type == "diffuse_light")
+            return make_shared<diffuse_light>(m.at("emit").as_vec3());
         throw std::runtime_error("material \"" + name + "\": unknown type \"" + type + "\"");
     }
 
@@ -129,14 +149,22 @@ private:
         return it->second;
     }
 
-    void add_object(size_t index, const json& o) {
+    void add_object(size_t index, const json& o, hittable_list& into) {
         try {
             std::string type = o.at("type").as_string();
             auto mat = find_material(o);
             if (type == "sphere") {
-                world_.add(make_shared<sphere>(o.at("center").as_vec3(), o.at("radius").as_number(), mat));
+                into.add(make_shared<sphere>(o.at("center").as_vec3(), o.at("radius").as_number(), mat));
             } else if (type == "triangle") {
-                world_.add(make_shared<triangle>(o.at("a").as_vec3(), o.at("b").as_vec3(), o.at("c").as_vec3(), mat));
+                into.add(make_shared<triangle>(o.at("a").as_vec3(), o.at("b").as_vec3(), o.at("c").as_vec3(), mat));
+            } else if (type == "quad") {
+                into.add(make_shared<quad>(o.at("q").as_vec3(), o.at("u").as_vec3(), o.at("v").as_vec3(), mat));
+            } else if (type == "box") {
+                shared_ptr<hittable> b = box(o.at("a").as_vec3(), o.at("b").as_vec3(), mat);
+                // turn it first, then move it, so it spins around its own corner
+                if (o.contains("rotate_y")) b = make_shared<rotate_y>(b, o.at("rotate_y").as_number());
+                if (o.contains("translate")) b = make_shared<translate>(b, o.at("translate").as_vec3());
+                into.add(b);
             } else if (type == "mesh") {
                 double scale = 1.0;
                 vec3 offset(0, 0, 0);
@@ -144,7 +172,7 @@ private:
                 vec_into(o, "offset", offset);
                 hittable_list mesh = load_obj(resolve(o.at("file").as_string()), mat, scale, offset);
                 // added one by one so the bvh can split the triangles
-                for (const auto& tri : mesh.objects) world_.add(tri);
+                for (const auto& tri : mesh.objects) into.add(tri);
             } else {
                 throw std::runtime_error("unknown object type \"" + type + "\"");
             }
@@ -155,9 +183,10 @@ private:
 };
 
 // fills the world and camera from a scene file. prints the reason and returns false on any error
-inline bool load_scene(const std::string& path, hittable_list& world, camera& cam) {
+inline bool load_scene(const std::string& path, hittable_list& world, camera& cam,
+                       hittable_list* lights = nullptr) {
     try {
-        scene_loader(path, world, cam).load(load_json_file(path));
+        scene_loader(path, world, cam, lights).load(load_json_file(path));
     } catch (const std::runtime_error& e) {
         std::cerr << path << ": " << e.what() << '\n';
         return false;
