@@ -1,0 +1,5 @@
+config,final_1_thread,final_10_threads,cornell_10_threads
+scalar,4.53081,0.90781,1.21831
+scalar_native,4.4805,0.929787,1.19711
+simd,3.46493,0.749267,1.11728
+simd_native,3.44029,0.751776,1.13659
