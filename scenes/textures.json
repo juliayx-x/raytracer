@@ -1,10 +1,11 @@
 {
-  "camera": { "vfov": 25, "lookfrom": [0, 2.2, 9], "lookat": [0, 0.9, 0], "defocus_angle": 0 },
+  "camera": { "aspect_ratio": 1.7777777777777777, "image_width": 1200, "samples_per_pixel": 500, "max_depth": 50,
+              "vfov": 25, "lookfrom": [0, 2.2, 9], "lookat": [0, 0.9, 0], "defocus_angle": 0 },
 
   "textures": {
     "checker": { "type": "checker", "scale": 0.8, "even": [0.2, 0.3, 0.1], "odd": [0.9, 0.9, 0.9] },
     "marble":  { "type": "noise", "scale": 4 },
-    "planet":  { "type": "image", "file": "textures/planet.ppm" }
+    "planet":  { "type": "image", "file": "../textures/planet.ppm" }
   },
 
   "materials": {
