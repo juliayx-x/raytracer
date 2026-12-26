@@ -12,6 +12,7 @@ public:
         vec3 n = cross(u, v);
         normal_ = unit_vector(n);
         d_ = dot(normal_, q);
+        area_ = n.length();
         // w turns a point on the plane into (alpha, beta) coordinates along u and v
         w_ = n / dot(n, n);
 
@@ -45,12 +46,29 @@ public:
 
     aabb bounding_box() const override { return bbox_; }
 
+    // density over directions is density over the quad's area (1/area), converted
+    // to solid angle: stretch by distance squared, shrink by how edge-on we see it
+    double pdf_value(const point3& origin, const vec3& direction) const override {
+        hit_record rec;
+        if (!hit(ray(origin, direction), interval(0.001, infinity), rec)) return 0;
+
+        double dist_squared = rec.t * rec.t * direction.length_squared();
+        double cosine = std::fabs(dot(direction, rec.normal) / direction.length());
+        return dist_squared / (cosine * area_);
+    }
+
+    vec3 random(const point3& origin) const override {
+        point3 p = q_ + random_double() * u_ + random_double() * v_;
+        return p - origin;
+    }
+
 private:
     point3 q_;
     vec3 u_, v_;
     vec3 w_;
     vec3 normal_;
     double d_;
+    double area_;
     shared_ptr<material> mat_;
     aabb bbox_;
 };

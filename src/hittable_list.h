@@ -37,6 +37,21 @@ public:
         return hit_anything;
     }
 
+    // a list of lamps: pick one at random, and average their densities
+    double pdf_value(const point3& origin, const vec3& direction) const override {
+        if (objects.empty()) return 0;
+        double weight = 1.0 / objects.size();
+        double sum = 0;
+        for (const auto& object : objects)
+            sum += weight * object->pdf_value(origin, direction);
+        return sum;
+    }
+
+    vec3 random(const point3& origin) const override {
+        if (objects.empty()) return vec3(1, 0, 0);
+        return objects[random_int(0, int(objects.size()) - 1)]->random(origin);
+    }
+
 private:
     aabb bbox_;
 };

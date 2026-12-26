@@ -34,6 +34,12 @@ public:
 
     // box around the object, so a bvh can skip it cheaply
     virtual aabb bounding_box() const = 0;
+
+    // for shapes that can be sampled as a light. pdf_value is the density of
+    // picking this direction from origin (0 if it misses), random() picks a
+    // direction from origin towards the shape. the defaults mean "not sampleable"
+    virtual double pdf_value(const point3& /*origin*/, const vec3& /*direction*/) const { return 0.0; }
+    virtual vec3 random(const point3& /*origin*/) const { return vec3(1, 0, 0); }
 };
 
 #endif 
