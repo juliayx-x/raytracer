@@ -108,3 +108,18 @@
 - checks: --scene scenes/textures.json is byte-identical to --scene textures (400 wide, 20 spp), also with the flags in the other order. default scene and --obj render are byte-identical to the build before this milestone.
 - scenes/showcase.json first render had the camera too close and cropped the mirror sphere and a triangle; pulled back and raised the vfov. 600 wide, 100 spp: 2.8 s.
 - 57 tests now (json parser, loader, mesh paths, bad material/type/syntax/missing file).
+
+## Milestone 12: lights
+- quad is the book's: plane n = cross(u,v), D = dot(n,q), w = n/dot(n,n); alpha = dot(w, cross(p-q, v)), beta = dot(w, cross(u, p-q)), inside if both in [0,1]. box is a hittable_list of 6 quads. flat boxes are padded by pad_to_minimums like the triangle.
+- translate and rotate_y move the ray instead of the object. rotate_y's box is the box of the 8 rotated corners, so a rotated box has a looser bbox (and test sizes need 1e-3 slack because of the padding).
+- material::emitted defaults to black, diffuse_light emits from the front face only. camera got an optional background (std::optional<color>), unset = sky, so old scenes are untouched.
+- emitted takes (r_in, rec, u, v, p) like the later book version, not (u, v, p), so the lamp can check front_face.
+- cornell: first render had green on the left. camera right is -x with this lookfrom, so green at x=555 lands on the left. swapped so red is left, which is the classic picture. the scene is built in main.cc and in scenes/cornell.json, cmp says they are byte-identical.
+- scene file "lights" are built like objects but go to a separate list, not the world, so a lamp has to be listed twice (objects and lights).
+- onb, pdf.h: cosine/sphere/hittable/mixture. hittable got pdf_value and random with defaults 0 and (1,0,0), so shapes that cannot be sampled are just never hit by a light ray. quad is dist^2/(cos*area), sphere samples the cone. sphere when the origin is inside falls back to uniform (the cone formula would take sqrt of a negative).
+- new scatter(r, rec, scatter_record&) next to the old one, so the old path (and its random number use) is exactly as before. metal and dielectric reuse their old scatter and set skip_pdf. only lambertian makes a cosine_pdf.
+- ray_color_lit is used only when the camera has lights. non finite samples are dropped per sample (the pixel still divides by spp), I did not count how often that happens. pdf_value <= 0 returns just the emission.
+- unit test: light sampling and plain path tracing on a lamp over a floor agree within 6 byte values at 6000 spp.
+- existing scenes (default, textures, showcase.json, textures.json, --obj torus) are byte-identical to the build before this milestone (cmp at 400 wide, 20 spp).
+- measured on the cornell box at 300x300, rmse vs 8192 spp light sampled reference (166 s): uniform 65.0 / 41.5 / 20.0 at 16 / 64 / 256 spp, light sampling 17.3 / 9.2 / 4.7. light sampling is also about 1.8x faster per sample since rays that hit the lamp end the path.
+- the uniform images have a lower mean byte value (56.1 vs 59.4 for the reference at 256 spp): sqrt gamma of a noisy linear average is lower, not a bias in the integrator (the unit test compares the two renderers on a small lamp scene).

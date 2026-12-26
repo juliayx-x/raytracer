@@ -17,7 +17,7 @@ cmake --build build
 
 The image is written to stdout as PPM; progress and render time go to stderr.
 
-Options: `--width N`, `--spp N`, `--depth N`, `--threads N` (0 = one per core), `--schedule static|interleaved|dynamic|tiles|pool`, `--tile N`, `--bvh 0|1` (default 1), `--obj path` (add an OBJ mesh to the scene), `--scene final|textures|file.json` (default final; see Scene files), `--grid N` (sphere grid is 2N by 2N cells, default 11).
+Options: `--width N`, `--spp N`, `--depth N`, `--threads N` (0 = one per core), `--schedule static|interleaved|dynamic|tiles|pool`, `--tile N`, `--bvh 0|1` (default 1), `--obj path` (add an OBJ mesh to the scene), `--scene final|textures|cornell|file.json` (default final; see Scene files), `--sample-lights 0|1` (default 1; aim rays at the lamps in scenes that have some), `--grid N` (sphere grid is 2N by 2N cells, default 11).
 
 ## Multithreading
 
@@ -129,7 +129,37 @@ Every camera field is optional (the defaults stay if it is missing). Materials a
 
 `scenes/textures.json` reproduces `--scene textures` exactly (byte-identical output). `scenes/showcase.json` has every material, a texture of each kind, the torus, and two triangles (one is a mirror backdrop); 600 wide, 100 spp, 10 threads: 2.8 s.
 
+The loader also knows `quad` (`q`, `u`, `v`), `box` (`a`, `b`, optional `rotate_y` in degrees and `translate`), the `diffuse_light` material (`emit`), a camera `background`, and a `lights` array of shapes to sample (see Lights and importance sampling).
+
 The parser (`src/json.h`, 261 lines) is written by hand instead of using nlohmann/json: it is one recursive-descent class, there is nothing to download, and the project still builds from a compiler and CMake. Errors report the line and column.
+
+## Lights and importance sampling
+
+`diffuse_light` is a material that only emits (from its front face; the back is a dark plate), and a camera can have a `background` colour instead of the sky. The ray colour is now `emitted + attenuation * (colour of the next ray)`. `quad` (a corner and two edge vectors, hit by intersecting the plane and checking the two edge coordinates are in [0,1]) and `box` (6 quads) are the shapes for a room, `translate` and `rotate_y` move an object by moving the ray the other way. `--scene cornell` (also `scenes/cornell.json`, byte-identical output) is the classic 555 unit Cornell box with a small lamp in the ceiling.
+
+A small lamp is a problem for plain path tracing: a bounce in a random direction only finds it by luck, so most samples are black and the image is noise. The fix is to send half the bounces at the lamp on purpose. That is biased towards the lamp, so every sample is divided by the density it was picked with (and multiplied by what the material would have picked it with, `scattering_pdf`), which keeps the average correct:
+
+- `pdf` is a density over directions: `value(direction)` and `generate()`. `cosine_pdf` is the diffuse surface's own distribution (cos / pi around the normal, built on an orthonormal basis `onb`), `hittable_pdf` aims at a shape (`quad` converts area to solid angle, `sphere` samples the cone it covers, `hittable_list` averages its members), and `mixture_pdf` flips a coin between two of them.
+- A mixture of the light pdf and the cosine pdf is used, not the light pdf alone: where the light pdf is 0 (everything that does not point at the lamp) the cosine half still covers the hemisphere, so indirect light is not lost and no sample is divided by 0.
+- Mirrors and glass have one possible direction, so they skip the pdf (`scatter_record::skip_pdf`) and give the ray directly.
+- Samples that come out NaN or infinite are dropped (the pixel is still divided by the full sample count).
+- The camera takes an optional `lights` list. The scene file's `"lights"` array (or the built-in cornell scene) fills it, `--sample-lights 0` turns it off. Without lights the old code path runs unchanged, so every earlier scene is byte-identical (default, `--scene textures`, `scenes/*.json`, `--obj`).
+
+300x300 Cornell box, 10 threads, RMSE against a reference rendered with light sampling at 8192 spp (166 s), over the 0-255 values (`scripts/rmse.py`):
+
+| spp | uniform: time | uniform: RMSE | light sampling: time | light sampling: RMSE |
+|----:|--------------:|--------------:|---------------------:|---------------------:|
+| 16  | 0.54 s | 65.0 | 0.28 s | 17.3 |
+| 64  | 2.14 s | 41.5 | 1.15 s | 9.2 |
+| 256 | 9.44 s | 20.0 | 5.25 s | 4.7 |
+
+Light sampling at 16 spp is already less noisy than uniform at 256 (17.3 vs 20.0), at a thirtieth of the time. It is also faster per sample: rays that go to the lamp end the path quickly. 64 spp, uniform (left) and light sampled (right):
+
+![Uniform, 64 spp](renders/23-cornell-64spp-uniform.png) ![Light sampled, 64 spp](renders/24-cornell-64spp-light.png)
+
+600x600, 1500 spp, light sampled, 10 threads: 115 s:
+
+![Cornell box](renders/22-cornell.png)
 
 ## Tests
 
@@ -137,7 +167,7 @@ The parser (`src/json.h`, 261 lines) is written by hand instead of using nlohman
 cmake --build build && ctest --test-dir build
 ```
 
-57 tests in `tests/` (about 0.3 s): vec3 math, interval, ray, sphere and triangle hits (normals, uv, grazing, inside, `ray_t` limits), aabb slabs, reflect/refract/glass total internal reflection, lambertian scatter, textures (checker, image, perlin, missing file), BVH against the plain list on 200 random spheres and 1000 rays, the OBJ loader (quads, `i/t/n` and `i//n` tokens, negative indices, bad files), a tiny render that must be pixel-identical for 1 or 4 threads on every schedule, the JSON parser (scalars, escapes, exponents, malformed input) and the scene loader.
+91 tests in `tests/` (about 0.5 s): vec3 math, interval, ray, sphere and triangle hits (normals, uv, grazing, inside, `ray_t` limits), aabb slabs, reflect/refract/glass total internal reflection, lambertian scatter, textures (checker, image, perlin, missing file), BVH against the plain list on 200 random spheres and 1000 rays, the OBJ loader (quads, `i/t/n` and `i//n` tokens, negative indices, bad files), a tiny render that must be pixel-identical for 1 or 4 threads on every schedule, the JSON parser (scalars, escapes, exponents, malformed input) the scene loader, quads and boxes, instances, and the pdf classes (cosine pdf integrates to 1, quad and sphere densities, light sampling against plain path tracing).
 
 The harness is `tests/test.h` (about 60 lines: a `TEST` macro that registers into a list, `CHECK` and `CHECK_NEAR` that report file:line and keep going) instead of Catch2 or GoogleTest, so there is nothing to download and the project still builds from a bare compiler and CMake.
 
@@ -154,3 +184,4 @@ The harness is `tests/test.h` (about 60 lines: a `TEST` macro that registers int
 - [x] Textures
 - [x] Unit tests
 - [x] JSON scene files
+- [x] Lights + importance sampling
