@@ -39,10 +39,11 @@ public:
             right = make_shared<bvh_node>(objects, mid, end);
         }
 
+        fast_box = simd_box(bbox);   // packed copy for the hot box test, bbox stays the reference
     }
 
     bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
-        if (!bbox.hit(r, ray_t)) return false;
+        if (!fast_box.hit(r, ray_t)) return false;
 
         bool hit_left = left->hit(r, ray_t, rec);
         // the right side only matters if it's closer than what the left found
@@ -56,6 +57,7 @@ private:
     shared_ptr<hittable> left;
     shared_ptr<hittable> right;
     aabb bbox;
+    simd_box fast_box;
 };
 
 #endif
