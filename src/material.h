@@ -15,6 +15,12 @@ public:
                          color& /*attenuation*/, ray& /*scattered*/) const {
         return false;
     }
+
+    // light given off by the surface itself. most things glow with nothing
+    virtual color emitted(const ray& /*r_in*/, const hit_record& /*rec*/,
+                          double /*u*/, double /*v*/, const point3& /*p*/) const {
+        return color(0, 0, 0);
+    }
 };
 
 // matte surface: scatter in a random direction bunched around the normal
@@ -105,6 +111,23 @@ private:
         r0 = r0 * r0;
         return r0 + (1 - r0) * std::pow(1 - cosine, 5);
     }
+};
+
+// a lamp. it only glows from its front face and doesn't reflect anything
+class diffuse_light : public material {
+public:
+    diffuse_light(const color& emit) : tex_(make_shared<solid_color>(emit)) {}
+    diffuse_light(shared_ptr<texture> tex) : tex_(tex) {}
+
+    color emitted(const ray& /*r_in*/, const hit_record& rec,
+                  double u, double v, const point3& p) const override {
+        // from behind it's a dark plate, so a light quad can't light a room from the wrong side
+        if (!rec.front_face) return color(0, 0, 0);
+        return tex_->value(u, v, p);
+    }
+
+private:
+    shared_ptr<texture> tex_;
 };
 
 #endif

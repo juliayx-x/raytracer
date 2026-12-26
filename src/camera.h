@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <optional>
 #include <thread>
 #include <vector>
 
@@ -25,6 +26,10 @@ public:
     point3 lookfrom = point3(0, 0, 0);   // where the camera is
     point3 lookat = point3(0, 0, -1);    // what it's pointed at
     vec3 vup = vec3(0, 1, 0);            // which way is roughly "up"
+
+    // what rays that hit nothing see. unset = the sky gradient; a scene lit by
+    // its own lamps wants black
+    std::optional<color> background;
 
     double defocus_angle = 0;   // how wide the cone of rays through each pixel is (0 = pinhole, no blur)
     double focus_dist = 10;     // distance to the plane that's perfectly sharp
@@ -250,13 +255,19 @@ private:
         // start at 0.001, not 0: a bounced ray can re-hit the surface it just left
         // because of floating point error (shadow acne)
         if (world.hit(r, interval(0.001, infinity), rec)) {
+            // lamps add light of their own. everything else emits black
+            color emission = rec.mat->emitted(r, rec, rec.u, rec.v, rec.p);
+
             // let the surface's material decide where the ray goes next
             ray scattered;
             color attenuation;
             if (rec.mat->scatter(r, rec, attenuation, scattered))
-                return attenuation * ray_color(scattered, depth - 1, world);
-            return color(0, 0, 0);   // absorbed
+                return emission + attenuation * ray_color(scattered, depth - 1, world);
+            return emission;   // absorbed
         }
+
+        if (background)
+            return *background;
 
         // sky: blend white -> light blue based on how far up the ray points
         vec3 dir = unit_vector(r.direction());

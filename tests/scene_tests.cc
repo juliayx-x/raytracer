@@ -180,3 +180,28 @@ TEST(scene_file_errors) {
     CHECK(!load_scene("/no/such/scene.json", d, cam));
     std::filesystem::remove(p);
 }
+
+// renders an empty scene and returns the first pixel line of the ppm
+static std::string empty_scene_pixel(std::optional<color> background) {
+    hittable_list world;
+    camera cam;
+    cam.image_width = 2;
+    cam.samples_per_pixel = 1;
+    cam.threads = 1;
+    cam.background = background;
+    std::ostringstream out, log;
+    std::streambuf* old_out = std::cout.rdbuf(out.rdbuf());
+    std::streambuf* old_log = std::clog.rdbuf(log.rdbuf());
+    cam.render(world);
+    std::cout.rdbuf(old_out);
+    std::clog.rdbuf(old_log);
+    std::string text = out.str();
+    return text.substr(text.find("255\n") + 4);
+}
+
+TEST(background_replaces_sky) {
+    std::string sky = empty_scene_pixel(std::nullopt);
+    std::string black = empty_scene_pixel(color(0, 0, 0));
+    CHECK(black.substr(0, 6) == "0 0 0\n");
+    CHECK(sky.substr(0, 6) != "0 0 0\n");   // the gradient is never pure black
+}

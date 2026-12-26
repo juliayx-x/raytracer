@@ -131,3 +131,30 @@ TEST(perlin_noise_and_turb_ranges) {
         CHECK(p.turb(q, 7) >= 0);
     }
 }
+
+TEST(plain_materials_emit_black) {
+    hit_record rec = flat_hit(true);
+    ray r(point3(0, 1, 0), vec3(0, -1, 0));
+    color e = lambertian(color(1, 1, 1)).emitted(r, rec, 0.5, 0.5, rec.p);
+    CHECK_NEAR(e.x() + e.y() + e.z(), 0, 1e-12);
+    e = metal(color(1, 1, 1), 0).emitted(r, rec, 0.5, 0.5, rec.p);
+    CHECK_NEAR(e.x() + e.y() + e.z(), 0, 1e-12);
+}
+
+TEST(diffuse_light_only_from_front) {
+    diffuse_light lamp(color(4, 3, 2));
+    ray r(point3(0, 1, 0), vec3(0, -1, 0));
+    hit_record front = flat_hit(true);
+    color e = lamp.emitted(r, front, 0.5, 0.5, front.p);
+    CHECK_NEAR(e.x(), 4, 1e-12);
+    CHECK_NEAR(e.z(), 2, 1e-12);
+
+    hit_record back = flat_hit(false);
+    e = lamp.emitted(r, back, 0.5, 0.5, back.p);
+    CHECK_NEAR(e.x() + e.y() + e.z(), 0, 1e-12);
+
+    // a lamp doesn't scatter
+    color att;
+    ray out;
+    CHECK(!lamp.scatter(r, front, att, out));
+}
