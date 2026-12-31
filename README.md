@@ -1,7 +1,6 @@
 # raytracer
 
-A C++ path tracer, built following [Ray Tracing in One Weekend](https://raytracing.github.io/books/RayTracingInOneWeekend.html).
-Work in progress.
+A C++ path tracer, built following and expanded on [Ray Tracing in One Weekend](https://raytracing.github.io/books/RayTracingInOneWeekend.html).
 
 ![Final render](renders/18-final-threaded.png)
 
